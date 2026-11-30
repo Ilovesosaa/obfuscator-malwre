@@ -3537,9 +3537,9 @@
         }
         .sidebar-nav {
             display: flex;
+            flex: 0 0 auto;
             flex-direction: column;
             gap: 3px;
-            min-height: 0;
         }
         .sidebar-label {
             display: block;
@@ -3601,6 +3601,7 @@
         }
         .sidebar-link.is-active svg { opacity: 1; }
         .sidebar-foot {
+            flex: 0 0 auto;
             margin-top: auto;
             padding-top: 14px;
             border-top: 1px solid #1d1d1d;
@@ -4624,6 +4625,183 @@
             .overview-card { transition: none; }
         }
 
+        /* ============================================================
+           Christmas theme
+           Scoped under body.christmas so the default monochrome theme is
+           untouched outside the season. Evergreen surfaces, warm gold and
+           a restrained red, plus snow that stays behind the interface.
+           ============================================================ */
+        body.christmas {
+            --bg-base: #070b08;
+            --bg-surface: #0b110c;
+            --bg-card: #0f1610;
+            --bg-input: #080d09;
+            --bg-raised: #121b13;
+            --border-subtle: #223126;
+            --border-strong: #344838;
+            --border-hover: #5c7560;
+            --text-primary: #f4f2e8;
+            --text-secondary: #b6bcae;
+            --text-dim: #818b7e;
+            --accent: #e8c97a;
+            --accent-2: #d65252;
+            --spot-rgb: 215, 180, 92;
+        }
+
+        body.christmas::before {
+            background:
+                radial-gradient(900px 520px at 12% -8%, rgba(47, 110, 68, 0.16), transparent 60%),
+                radial-gradient(780px 460px at 94% 2%, rgba(190, 56, 56, 0.10), transparent 62%);
+        }
+        body.christmas::after {
+            background-image:
+                radial-gradient(circle, rgba(255, 255, 255, 0.55) 1px, transparent 1.7px),
+                radial-gradient(circle, rgba(255, 255, 255, 0.26) 1px, transparent 1.7px),
+                radial-gradient(circle, rgba(255, 255, 255, 0.14) 1px, transparent 1.7px);
+            background-size: 71px 71px, 113px 113px, 43px 43px;
+            background-position: 7px 3px, 43px 31px, 19px 11px;
+            mask-image: none;
+            -webkit-mask-image: none;
+            animation: xmas-snow 30s linear infinite;
+            opacity: 0.55;
+        }
+        @keyframes xmas-snow {
+            from { transform: translate3d(0, -48px, 0); }
+            to   { transform: translate3d(-71px, 48px, 0); }
+        }
+
+        .christmas-bar {
+            display: none;
+            align-items: center;
+            gap: 14px;
+            margin-bottom: 10px;
+            padding: 11px 16px;
+            border: 1px solid rgba(232, 201, 122, 0.22);
+            border-radius: 12px;
+            background: linear-gradient(100deg, rgba(35, 70, 44, 0.62), rgba(16, 27, 19, 0.94) 54%, rgba(58, 27, 27, 0.55));
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 16px 36px -32px rgba(0, 0, 0, 0.95);
+            color: #f3f0e4;
+            font-family: 'Inter Tight', sans-serif;
+        }
+        body.christmas .christmas-bar { display: flex; }
+        .christmas-bar-title {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 0.78rem;
+            font-weight: 700;
+            letter-spacing: 0.02em;
+            white-space: nowrap;
+        }
+        .christmas-bar-title svg {
+            width: 17px;
+            height: 17px;
+            flex: none;
+            fill: none;
+            stroke: #e8c97a;
+            stroke-width: 1.6;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+        }
+        .christmas-bar-copy {
+            color: #aeb8a8;
+            font-size: 0.73rem;
+        }
+        .christmas-countdown {
+            display: inline-flex;
+            align-items: center;
+            margin-left: auto;
+            padding: 4px 10px;
+            border: 1px solid rgba(232, 201, 122, 0.18);
+            border-radius: 999px;
+            background: rgba(0, 0, 0, 0.26);
+            color: #f1d48d;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.68rem;
+            font-variant-numeric: tabular-nums;
+            white-space: nowrap;
+        }
+
+        body.christmas .app-sidebar {
+            background:
+                linear-gradient(180deg, rgba(232, 201, 122, 0.04), transparent 24%),
+                #080d09;
+            border-right-color: rgba(232, 201, 122, 0.16);
+        }
+        body.christmas .sidebar-brand .logo-mark {
+            background: linear-gradient(145deg, #f7ecc9 0%, #6f9b76 52%, #f7ecc9 100%);
+            box-shadow: 0 0 22px rgba(232, 201, 122, 0.2);
+        }
+        body.christmas .sidebar-word span { color: #e8c97a; }
+        body.christmas .sidebar-version {
+            color: #c7a85e;
+            border-color: rgba(232, 201, 122, 0.24);
+        }
+        body.christmas .sidebar-label { color: #7f8d7a; }
+        body.christmas .sidebar-link { color: #b5bdb0; }
+        body.christmas .sidebar-link:hover {
+            color: #fff;
+            background: #111a12;
+            border-color: #2a3b2d;
+        }
+        body.christmas .sidebar-link.is-active {
+            color: #fff;
+            background: linear-gradient(90deg, rgba(232, 201, 122, 0.13), rgba(232, 201, 122, 0.03));
+            border-color: rgba(232, 201, 122, 0.28);
+        }
+        body.christmas .sidebar-link.is-active::before { background: #e8c97a; }
+        body.christmas .sidebar-foot { border-top-color: #1e2b21; }
+        body.christmas .sidebar-user {
+            background: #0d140e;
+            border-color: #213124;
+        }
+        body.christmas .sidebar-avatar {
+            background: #182319;
+            border-color: #355039;
+        }
+        body.christmas .sidebar-session-state .status-dot,
+        body.christmas .sidebar-status .status-dot { box-shadow: 0 0 8px #7bd68e; }
+
+        body.christmas .delta-announcement {
+            border-color: rgba(232, 201, 122, 0.25);
+            background: linear-gradient(100deg, #111a12 0%, #0c130d 55%, #0a0f0b 100%);
+        }
+        body.christmas .delta-announcement:hover {
+            border-color: rgba(232, 201, 122, 0.5);
+            box-shadow: 0 20px 42px -30px rgba(0, 0, 0, 0.98), 0 0 24px -18px rgba(232, 201, 122, 0.5);
+        }
+        body.christmas .delta-announcement-copy strong { color: #f8f4e6; }
+        body.christmas .delta-announcement-copy span { color: #b6bcae; }
+        body.christmas .delta-announcement-arrow { stroke: #e8c97a; }
+
+        body.christmas .btn-primary {
+            background: linear-gradient(135deg, #f4e5bb 0%, #dcc27a 46%, #bf4b45 100%);
+            border-color: rgba(255, 255, 255, 0.45);
+            color: #140c08;
+        }
+        body.christmas .overview-card {
+            background:
+                radial-gradient(220px 140px at 100% 0%, rgba(232, 201, 122, 0.05), transparent 70%),
+                #0e150f;
+            border-color: #203023;
+        }
+        body.christmas .overview-card:hover { border-color: rgba(232, 201, 122, 0.3); }
+        body.christmas .overview-title span { color: #e8c97a; }
+        body.christmas ::selection { background: #e8c97a; color: #0a0f0b; }
+
+        @media (max-width: 700px) {
+            .christmas-bar {
+                flex-wrap: wrap;
+                gap: 5px 12px;
+                padding: 10px 12px;
+            }
+            .christmas-bar-copy { order: 3; flex-basis: 100%; }
+            .christmas-countdown { font-size: 0.62rem; }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            body.christmas::after { animation: none; }
+        }
+
     </style>
 </head>
 <body>
@@ -4649,6 +4827,18 @@
 
         if (halloweenActiveAt(new Date())) {
             document.body.classList.add('halloween');
+        }
+
+        /* Christmas runs from mid-November through Boxing Day, local time.
+           The countdown target is always 25 December. */
+        function christmasActiveAt(date) {
+            var start = new Date(date.getFullYear(), 10, 15);
+            var end = new Date(date.getFullYear(), 11, 26);
+            return date >= start && date < end;
+        }
+
+        if (christmasActiveAt(new Date())) {
+            document.body.classList.add('christmas');
         }
 
         /* Reveal-on-scroll is opt-in from CSS only when this class is present,
@@ -4738,10 +4928,18 @@
 
         <div class="app-content" id="appContent">
             <div class="app-announcement-wrap">
+                <div class="christmas-bar" id="christmasBar" aria-label="Countdown to Christmas">
+                    <span class="christmas-bar-title">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v20M4.2 6.5l15.6 11M19.8 6.5 4.2 17.5M9 4l3 2 3-2M9 20l3-2 3 2M4.5 9l3.4 1 1-3.4M18.5 15l-3.4-1-1 3.4"/></svg>
+                        Christmas at Nix6
+                    </span>
+                    <span class="christmas-bar-copy">A little extra polish for your holiday builds.</span>
+                    <span class="christmas-countdown" id="christmasCountdown">--d --:--:--</span>
+                </div>
                 <a class="delta-announcement" href="#compiler" data-view="compiler" aria-label="Delta now supported — open the compiler">
                     <span class="delta-announcement-copy">
                         <strong>Delta now supported</strong>
-                        <span>Mobile payloads now include native Delta executor shims.</span>
+                        <span>Mobile payloads fall back to Delta's native request API when HttpGet fails.</span>
                     </span>
                     <svg class="delta-announcement-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>
                 </a>
@@ -5911,7 +6109,7 @@
            and compile the payload. */
         const TARGET_META = {
             auto: { chip: 'EXECUTOR', ext: 'luau', hint: 'One line: loadstring(game:HttpGet(url))(), the form every Roblox executor supports.' },
-            mobile: { chip: 'MOBILE', ext: 'luau', hint: 'Same one-line loader as any executor, with Delta-safe payload settings and no bytecode VM.' },
+            mobile: { chip: 'MOBILE', ext: 'luau', hint: 'Delta-safe one line: game:HttpGet first, then request/http_request if its TLS path fails.' },
             studio: { chip: 'STUDIO', ext: 'luau', hint: 'One line through HttpService:GetAsync. Studio must have LoadStringEnabled turned on or the chunk cannot compile.' },
             lua51: { chip: 'LUA 5.1', ext: 'lua', hint: 'Desktop Lua: three lines. Needs luasocket or a curl binary, since plain Lua has no HTTP of its own.' },
             lua54: { chip: 'LUA 5.4', ext: 'lua', hint: 'Desktop Lua 5.2-5.5: same three lines as 5.1, compiled with load instead of loadstring.' }
@@ -6206,6 +6404,41 @@
             showToast('Loadstring copied to clipboard.', 'success'); 
         }
 
+        function initChristmasCountdown() {
+            if (!document.body.classList.contains('christmas')) return;
+            const el = document.getElementById('christmasCountdown');
+            if (!el) return;
+
+            function nextChristmas(now) {
+                const christmas = new Date(now.getFullYear(), 11, 25);
+                const boxingDay = new Date(now.getFullYear(), 11, 26);
+                if (now >= christmas && now < boxingDay) return null;
+                return now < christmas ? christmas : new Date(now.getFullYear() + 1, 11, 25);
+            }
+
+            function render() {
+                const now = new Date();
+                const target = nextChristmas(now);
+                if (!target) {
+                    el.textContent = 'Merry Christmas';
+                    return;
+                }
+                let ms = Math.max(0, target - now);
+                const days = Math.floor(ms / 86400000);
+                ms -= days * 86400000;
+                const hours = Math.floor(ms / 3600000);
+                ms -= hours * 3600000;
+                const minutes = Math.floor(ms / 60000);
+                ms -= minutes * 60000;
+                const seconds = Math.floor(ms / 1000);
+                const pad = (n) => (n < 10 ? '0' : '') + n;
+                el.textContent = days + 'd ' + pad(hours) + ':' + pad(minutes) + ':' + pad(seconds);
+            }
+
+            render();
+            window.setInterval(render, 1000);
+        }
+
         function initHalloween() {
             if (!document.body.classList.contains('halloween')) return;
             const el = document.getElementById('halloweenCountdown');
@@ -6438,6 +6671,7 @@
         initTabs();
         updateProfileUI();
         handleRouting();
+        initChristmasCountdown();
         initHalloween();
         initHalloweenLantern();
         updateTargetHint();

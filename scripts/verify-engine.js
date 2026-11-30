@@ -484,7 +484,9 @@ const runtimeSamples = [
     check('executor loader is one line', loaders.auto.split('\n').length === 1);
     check('mobile target is registered', Boolean(loaders.mobile) && api.normalizeTarget('mobile') === 'mobile');
     check('delta maps to the mobile target', api.normalizeTarget('delta') === 'mobile');
-    check('mobile loader is the same short one-liner', loaders.mobile === loaders.auto);
+    check('mobile loader keeps the HttpGet fast path', loaders.mobile.includes('game:HttpGet'));
+    check('mobile loader falls back to request', loaders.mobile.includes('request'));
+    check('mobile loader is one line', loaders.mobile.split('\n').length === 1);
     check('mobile loader does not probe debug', !loaders.mobile.includes('debug'));
 
     check('studio target uses HttpService:GetAsync', loaders.studio.includes('HttpService'));
@@ -580,6 +582,11 @@ const runtimeSamples = [
         classify('okhttp/4.12.0', {}, 'auto') === 'runtime');
     check('link allows Android clients on the mobile target',
         classify('Mozilla/5.0 (Linux; Android 13; Pixel 7)', {}, 'mobile') === 'runtime');
+    check('link allows Android WebView clients on executor links',
+        classify('Mozilla/5.0 (Linux; Android 13; Pixel 7) AppleWebKit/537.36 Chrome/120.0 Mobile Safari/537.36',
+            { accept: 'text/html' }, 'auto') === 'runtime');
+    check('link allows Dalvik clients on mobile links',
+        classify('Dalvik/2.1.0 (Linux; U; Android 13; Pixel 7)', {}, 'mobile') === 'runtime');
     check('link still blocks desktop browsers on mobile links',
         classify('Mozilla/5.0 (Windows NT 10.0) Chrome/120.0', { accept: 'text/html' }, 'mobile') === 'browser');
     check('link decoy is harmless Lua',
@@ -997,8 +1004,8 @@ print("ok=" .. tostring(ok) .. " load_calls=" .. tostring(loadCalls) .. " leaked
             mobileLoggedOut.stdout.includes('load_calls=1'), mobileLoggedOut.stdout);
     }
 
-    /* 11. Mobile loader: the generated snippet must work with Delta-style
-           game:HttpGet and stay a single readable line. */
+    /* 11. Mobile loader: game:HttpGet first, then Delta's request API when
+           its TLS path fails or returns an HTML block page. */
     {
         const api = require('../server.js').__engine;
         const payload = 'print("MOBILE_LOADER_OK")';
@@ -1007,6 +1014,23 @@ print("ok=" .. tostring(ok) .. " load_calls=" .. tostring(loadCalls) .. " leaked
 ${loader}`;
         const primaryOut = runLuau(luau, primary);
         check('mobile loader runs with game:HttpGet', primaryOut.ok && primaryOut.stdout.includes('MOBILE_LOADER_OK'), primaryOut.stderr);
+
+        const fallback = `local game = { HttpGet = function() error("delta tls") end }
+local request = function() return { Body = ${JSON.stringify(payload)} } end
+${loader}`;
+        const fallbackOut = runLuau(luau, fallback);
+        check('mobile loader falls back to request when HttpGet fails',
+            fallbackOut.ok && fallbackOut.stdout.includes('MOBILE_LOADER_OK'),
+            fallbackOut.stderr + ' ' + fallbackOut.stdout);
+
+        const blocked = `local game = { HttpGet = function() return "<html>blocked</html>" end }
+local http_request = function() return { Body = ${JSON.stringify(payload)} } end
+${loader}`;
+        const blockedOut = runLuau(luau, blocked);
+        check('mobile loader retries an HTML block through http_request',
+            blockedOut.ok && blockedOut.stdout.includes('MOBILE_LOADER_OK'),
+            blockedOut.stderr + ' ' + blockedOut.stdout);
+
         check('mobile loader is a single line', loader.split('\n').length === 1, loader);
         check('mobile loader does not probe debug/getfenv availability',
             !loader.includes('debug') && !loader.includes('getfenv') && !loader.includes('setfenv'));

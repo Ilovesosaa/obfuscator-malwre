@@ -266,7 +266,7 @@ const RUN_TARGETS = {
         label: 'Mobile / Delta',
         ext: 'luau',
         legacyFileType: 'luau',
-        note: 'Same one-line loader as any executor, with Delta-safe payload settings and no bytecode VM.'
+        note: 'Delta-safe one line: game:HttpGet first, then request/http_request if its TLS path fails.'
     },
     studio: {
         id: 'studio',
@@ -321,9 +321,10 @@ if not ok or not src or src == "" then local p = io.popen('curl -fsSL "${u}"'); 
 `;
 }
 
-/* The snippet a user pastes into their runtime. Executors and mobile clients
-   get the same short form they expect; Studio and desktop Lua keep their
-   explicit fetch paths. */
+/* The snippet a user pastes into their runtime. Desktop executors keep the
+   short form they expect. Mobile clients get the same game:HttpGet path but
+   fall back to the executor's request API: Delta's Android build can fail the
+   TLS handshake in game:HttpGet on hosts its native request() reaches. */
 function buildLoader(rawTarget, rawUrl) {
     const target = normalizeTarget(rawTarget);
     const url = luaSafeUrl(rawUrl);
@@ -334,6 +335,10 @@ function buildLoader(rawTarget, rawUrl) {
 
     if (target === 'lua51' || target === 'lua54') {
         return desktopFetchLua(rawUrl) + '(loadstring or load)(src)()';
+    }
+
+    if (target === 'mobile') {
+        return `local ok,src=pcall(function() return game:HttpGet("${url}") end); if not ok or type(src)~="string" or src=="" or src:match("^%s*<") then local r=request; if type(r)~="function" then r=http_request end; if type(r)~="function" and type(syn)=="table" then r=syn.request end; if type(r)~="function" and type(http)=="table" then r=http.request end; if type(r)=="function" then local ok2,res=pcall(r,{Url="${url}",Method="GET"}); if ok2 and type(res)=="table" then src=res.Body or res.body or res.Data or res.data end end end; if type(src)~="string" or src=="" then error("Nix6: could not download the payload") end; loadstring(src)()`;
     }
 
     return `loadstring(game:HttpGet("${url}"))()`;
@@ -363,11 +368,13 @@ function classifyRawClient(userAgent, headers, rawTarget) {
        the downloader decoy. */
     const executor = /Delta|CodeX|VegaX|Fluxus|Hydrogen|Solara|Xeno|AWP|Krnl|Synapse|Scriptware|Arceus|Owl|Wave|Electron|Nihon|Severe|Nexus/i.test(ua);
     if (executor) return 'runtime';
-    if (target === 'mobile' && /Android|iPhone|iPad|Mobile/i.test(ua)) return 'runtime';
-    /* Delta's Android HTTP stack can identify itself as OkHttp rather than
-       with a Delta UA. It is an executor on mobile/executor links, not a
-       downloader, so it must receive the real artifact. */
-    if ((target === 'mobile' || target === 'auto') && /\bokhttp\//i.test(ua)) return 'runtime';
+    if (target === 'mobile' && /Android|iPhone|iPad|Mobile|Dalvik/i.test(ua)) return 'runtime';
+    /* Delta's Android HTTP stack can identify itself as OkHttp or as an
+       Android WebView rather than with a Delta UA. It is an executor on
+       mobile/executor links, not a downloader, so it must receive the real
+       artifact even when the request looks browser-shaped. */
+    if ((target === 'mobile' || target === 'auto')
+        && /Android|iPhone|iPad|Mobile|Dalvik|\bokhttp\//i.test(ua)) return 'runtime';
 
     const isBrowser = /Mozilla|Chrome|Chromium|Safari|Firefox|\bEdg\b|\bOPR\b/i.test(ua)
         || /text\/html/i.test(accept)
