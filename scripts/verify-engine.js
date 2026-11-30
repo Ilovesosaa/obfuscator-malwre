@@ -489,6 +489,16 @@ const runtimeSamples = [
     check('mobile loader is one line', loaders.mobile.split('\n').length === 1);
     check('mobile loader does not probe debug', !loaders.mobile.includes('debug'));
 
+    const oldMobile = { id: 'abc123', target: 'mobile', loader: 'old-loader' };
+    const refreshedMobile = api.withCurrentLoader(oldMobile, 'https://nix6.example');
+    check('vault refreshes existing mobile loaders',
+        refreshedMobile.loader !== oldMobile.loader
+        && refreshedMobile.loader.includes('game:HttpGet')
+        && refreshedMobile.loader.includes('request'));
+    const oldExecutor = { id: 'abc123', target: 'auto', loader: 'old-loader' };
+    check('vault leaves executor loaders untouched',
+        api.withCurrentLoader(oldExecutor, 'https://nix6.example').loader === 'old-loader');
+
     check('studio target uses HttpService:GetAsync', loaders.studio.includes('HttpService'));
     check('studio loader is one line', loaders.studio.split('\n').length === 1, loaders.studio);
     for (const target of ['lua51', 'lua54']) {

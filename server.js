@@ -344,6 +344,17 @@ function buildLoader(rawTarget, rawUrl) {
     return `loadstring(game:HttpGet("${url}"))()`;
 }
 
+/* Vault entries store the loader from the moment they were built. Mobile
+   entries created before the Delta request fallback existed would otherwise
+   keep serving the old one-liner, so the vault view rebuilds that loader for
+   the current host. Executor entries stay exactly as stored. */
+function withCurrentLoader(script, hostUrl) {
+    if (!script || !script.id) return script;
+    const target = normalizeTarget(script.target || script.fileType);
+    if (target !== 'mobile') return script;
+    return { ...script, target, loader: buildLoader(target, `${hostUrl}/raw/${script.id}`) };
+}
+
 /* Link-level gate. A loader link is fetched by `game:HttpGet`/HttpService in a
    Roblox runtime, by luasocket/curl for desktop Lua, or by whoever has the URL.
    Browsers get the block page; known HTTP tooling gets a harmless decoy instead
@@ -3103,7 +3114,11 @@ app.get('/api/vault', async (req, res) => {
         return res.status(401).json({ success: false, error: 'Unauthorized' });
     }
     const currentVault = await loadVault();
-    const userScripts = currentVault.filter(s => s.ownerId === user.id);
+    const hostProtocol = req.headers['x-forwarded-proto'] || req.protocol;
+    const hostUrl = `${hostProtocol}://${req.get('host')}`;
+    const userScripts = currentVault
+        .filter(s => s.ownerId === user.id)
+        .map(s => withCurrentLoader(s, hostUrl));
     res.json({ success: true, scripts: userScripts });
 });
 
@@ -3368,6 +3383,7 @@ module.exports.__engine = {
     renameAllLocals,
     computeBlockBounds,
     buildLoader,
+    withCurrentLoader,
     classifyRawClient,
     RAW_DECOY,
     MOBILE_COMPAT_PRELUDE,
