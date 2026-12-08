@@ -476,11 +476,13 @@ const runtimeSamples = [
     }
 
     /* Executors and mobile clients get the one-line form users expect:
-       loadstring(game:HttpGet(url))() */
+       (loadstring or load)(game:HttpGet(url))(). Resolving the pair at run
+       time is what lets the same loader run where only load exists. */
     check('executor loader uses game:HttpGet', loaders.auto.includes('game:HttpGet'));
-    check('executor loader compiles with loadstring', loaders.auto.includes('loadstring('));
+    check('executor loader compiles with loadstring', loaders.auto.includes('loadstring'));
+    check('executor loader falls back to load', loaders.auto.includes('(loadstring or load)'));
     check('executor loader is exactly the short one-liner',
-        loaders.auto === `loadstring(game:HttpGet("${URL}"))()`);
+        loaders.auto === `(loadstring or load)(game:HttpGet("${URL}"))()`);
     check('executor loader is one line', loaders.auto.split('\n').length === 1);
     check('mobile target is registered', Boolean(loaders.mobile) && api.normalizeTarget('mobile') === 'mobile');
     check('delta maps to the mobile target', api.normalizeTarget('delta') === 'mobile');
@@ -496,8 +498,12 @@ const runtimeSamples = [
         && refreshedMobile.loader.includes('game:HttpGet')
         && refreshedMobile.loader.includes('request'));
     const oldExecutor = { id: 'abc123', target: 'auto', loader: 'old-loader' };
-    check('vault leaves executor loaders untouched',
-        api.withCurrentLoader(oldExecutor, 'https://nix6.example').loader === 'old-loader');
+    const refreshedExecutor = api.withCurrentLoader(oldExecutor, 'https://nix6.example');
+    check('vault refreshes existing executor loaders',
+        refreshedExecutor.loader !== oldExecutor.loader
+        && refreshedExecutor.loader.includes('(loadstring or load)')
+        && refreshedExecutor.loader.includes('game:HttpGet'));
+    check('vault refresh keeps the stored loader intact', oldExecutor.loader === 'old-loader');
 
     check('studio target uses HttpService:GetAsync', loaders.studio.includes('HttpService'));
     check('studio loader is one line', loaders.studio.split('\n').length === 1, loaders.studio);
@@ -1044,6 +1050,15 @@ ${loader}`;
         check('mobile loader is a single line', loader.split('\n').length === 1, loader);
         check('mobile loader does not probe debug/getfenv availability',
             !loader.includes('debug') && !loader.includes('getfenv') && !loader.includes('setfenv'));
+
+        /* An executor that keeps only load (no loadstring) must still run the
+           default loader. */
+        const autoLoader = api.buildLoader('auto', 'https://nix6.example/raw/test');
+        const onlyLoad = `local game = { HttpGet = function(self, url) return ${JSON.stringify(payload)} end }\nloadstring = nil\n${autoLoader}`;
+        const onlyLoadOut = runLuau(luau, onlyLoad);
+        check('executor loader runs when only load exists',
+            onlyLoadOut.ok && onlyLoadOut.stdout.includes('MOBILE_LOADER_OK'),
+            onlyLoadOut.stderr + ' ' + onlyLoadOut.stdout);
     }
 
     /* 12. Deep source mode: lua-obfuscator's AST passes run before the Nix6

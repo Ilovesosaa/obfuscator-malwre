@@ -259,14 +259,14 @@ const RUN_TARGETS = {
         label: 'Any executor',
         ext: 'luau',
         legacyFileType: 'luau',
-        note: 'One line: loadstring(game:HttpGet(url))(), the form every Roblox executor supports.'
+        note: 'One line: (loadstring or load)(game:HttpGet(url))(), the form every Roblox executor supports.'
     },
     mobile: {
         id: 'mobile',
         label: 'Mobile / Delta',
         ext: 'luau',
         legacyFileType: 'luau',
-        note: 'Delta-safe one line: game:HttpGet first, then request/http_request if its TLS path fails.'
+        note: 'Delta-safe one line: (loadstring or load) with game:HttpGet first, then request/http_request if its TLS path fails.'
     },
     studio: {
         id: 'studio',
@@ -338,20 +338,20 @@ function buildLoader(rawTarget, rawUrl) {
     }
 
     if (target === 'mobile') {
-        return `local ok,src=pcall(function() return game:HttpGet("${url}") end); if not ok or type(src)~="string" or src=="" or src:match("^%s*<") then local r=request; if type(r)~="function" then r=http_request end; if type(r)~="function" and type(syn)=="table" then r=syn.request end; if type(r)~="function" and type(http)=="table" then r=http.request end; if type(r)=="function" then local ok2,res=pcall(r,{Url="${url}",Method="GET"}); if ok2 and type(res)=="table" then src=res.Body or res.body or res.Data or res.data end end end; if type(src)~="string" or src=="" then error("Nix6: could not download the payload") end; loadstring(src)()`;
+        return `local ok,src=pcall(function() return game:HttpGet("${url}") end); if not ok or type(src)~="string" or src=="" or src:match("^%s*<") then local r=request; if type(r)~="function" then r=http_request end; if type(r)~="function" and type(syn)=="table" then r=syn.request end; if type(r)~="function" and type(http)=="table" then r=http.request end; if type(r)=="function" then local ok2,res=pcall(r,{Url="${url}",Method="GET"}); if ok2 and type(res)=="table" then src=res.Body or res.body or res.Data or res.data end end end; if type(src)~="string" or src=="" then error("Nix6: could not download the payload") end; (loadstring or load)(src)()`;
     }
 
-    return `loadstring(game:HttpGet("${url}"))()`;
+    return `(loadstring or load)(game:HttpGet("${url}"))()`;
 }
 
-/* Vault entries store the loader from the moment they were built. Mobile
-   entries created before the Delta request fallback existed would otherwise
-   keep serving the old one-liner, so the vault view rebuilds that loader for
-   the current host. Executor entries stay exactly as stored. */
+/* Vault entries store the loader from the moment they were built. Loader
+   syntax changes since then (the Delta request fallback and the
+   (loadstring or load) form) would never reach an existing entry otherwise, so
+   the vault view rebuilds every loader for the current host. The stored loader
+   is not modified; only the view is. */
 function withCurrentLoader(script, hostUrl) {
     if (!script || !script.id) return script;
     const target = normalizeTarget(script.target || script.fileType);
-    if (target !== 'mobile') return script;
     return { ...script, target, loader: buildLoader(target, `${hostUrl}/raw/${script.id}`) };
 }
 
@@ -2529,6 +2529,14 @@ const DISCORD_CREDENTIALS_OK =
     DISCORD_CLIENT_ID_VALID && CLIENT_SECRET.length > 0 &&
     !DISCORD_SECRET_LOOKS_LIKE_PUBLIC_KEY && !DISCORD_SECRET_LOOKS_LIKE_BOT_TOKEN;
 
+// --- GitHub OAuth2 Configuration ---
+// A GitHub OAuth App has a 20-character client ID and a 40-character client
+// secret. GITHUB_TOKEN is separate: it only backs the optional gist storage.
+const GH_CLIENT_ID = envValue('GITHUB_CLIENT_ID');
+const GH_CLIENT_SECRET = envValue('GITHUB_CLIENT_SECRET');
+const GITHUB_REDIRECT_URI = envValue('GITHUB_REDIRECT_URI');
+const GITHUB_CREDENTIALS_OK = GH_CLIENT_ID.length > 0 && GH_CLIENT_SECRET.length > 0;
+
 function escapeHtml(value) {
     return String(value == null ? '' : value)
         .replace(/&/g, '&amp;')
@@ -2538,13 +2546,15 @@ function escapeHtml(value) {
         .replace(/'/g, '&#39;');
 }
 
-function buildRedirectUri(req) {
-    if (DISCORD_REDIRECT_URI) return DISCORD_REDIRECT_URI;
+function buildRedirectUri(req, pathname) {
+    const route = pathname || '/auth/discord/callback';
+    if (route === '/auth/discord/callback' && DISCORD_REDIRECT_URI) return DISCORD_REDIRECT_URI;
+    if (route === '/auth/github/callback' && GITHUB_REDIRECT_URI) return GITHUB_REDIRECT_URI;
     const proto = String(req.headers['x-forwarded-proto'] || req.protocol || 'https')
         .split(',')[0].trim();
     const host = String(req.headers['x-forwarded-host'] || req.get('host') || '')
         .split(',')[0].trim();
-    return `${proto}://${host}/auth/discord/callback`;
+    return `${proto}://${host}${route}`;
 }
 
 function sendAuthErrorPage(res, status, title, message, hints) {
@@ -2560,7 +2570,7 @@ function sendAuthErrorPage(res, status, title, message, hints) {
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Nix6 // Discord Login Failed</title>
+    <title>Nix6 // Sign-in Failed</title>
     <style>
         body { background: #0a0a0c; color: #f4f4f5; font-family: ui-monospace, Menlo, Consolas, monospace; display: flex; align-items: center; justify-content: center; min-height: 100vh; margin: 0; padding: 24px; }
         .box { border: 1px solid #2a2a30; background: #121216; padding: 28px 32px; border-radius: 12px; max-width: 720px; line-height: 1.6; }
@@ -2597,6 +2607,19 @@ function discordConfigHints() {
     if (DISCORD_SECRET_LOOKS_LIKE_BOT_TOKEN) {
         hints.push('DISCORD_CLIENT_SECRET looks like a Bot Token. Use the OAuth2 Client Secret instead.');
     }
+    hints.push('After changing the variable, redeploy so the new value is picked up.');
+    return hints;
+}
+
+function githubConfigHints() {
+    const hints = [];
+    if (!GH_CLIENT_ID) {
+        hints.push('GITHUB_CLIENT_ID is missing. Set it to the Client ID of a GitHub OAuth App.');
+    }
+    if (!GH_CLIENT_SECRET) {
+        hints.push('GITHUB_CLIENT_SECRET is missing. Generate a Client Secret for the same OAuth App and set it.');
+    }
+    hints.push('In the GitHub OAuth App, set the callback URL to <site>/auth/github/callback.');
     hints.push('After changing the variable, redeploy so the new value is picked up.');
     return hints;
 }
@@ -2640,7 +2663,7 @@ app.use((req, res, next) => {
         "script-src 'self' 'unsafe-inline'",
         "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
         "font-src 'self' https://fonts.gstatic.com",
-        "img-src 'self' data: https://cdn.discordapp.com",
+        "img-src 'self' data: https://cdn.discordapp.com https://avatars.githubusercontent.com",
         "connect-src 'self'",
         "frame-src 'none'",
         "frame-ancestors 'none'",
@@ -2764,7 +2787,11 @@ app.get('/api/auth/diagnostics', (req, res) => {
         clientSecretLength: CLIENT_SECRET.length,
         clientSecretLooksLikePublicKey: DISCORD_SECRET_LOOKS_LIKE_PUBLIC_KEY,
         clientSecretLooksLikeBotToken: DISCORD_SECRET_LOOKS_LIKE_BOT_TOKEN,
-        redirectUri: buildRedirectUri(req)
+        redirectUri: buildRedirectUri(req),
+        githubReady: GITHUB_CREDENTIALS_OK,
+        githubClientIdPresent: Boolean(GH_CLIENT_ID),
+        githubClientSecretPresent: Boolean(GH_CLIENT_SECRET),
+        githubRedirectUri: buildRedirectUri(req, '/auth/github/callback')
     });
 });
 
@@ -2915,6 +2942,7 @@ app.get('/auth/discord/callback', async (req, res) => {
         req.session.user = {
             id: userData.id,
             username: userData.username,
+            type: 'discord',
             avatar: userData.avatar 
                 ? `https://cdn.discordapp.com/avatars/${userData.id}/${userData.avatar}.png`
                 : 'https://cdn.discordapp.com/embed/avatars/0.png'
@@ -2928,6 +2956,172 @@ app.get('/auth/discord/callback', async (req, res) => {
             500,
             'Internal Authentication Error',
             'The server could not reach Discord to finish the login.',
+            ['Try signing in again in a moment.']
+        );
+    }
+});
+
+/* GitHub OAuth2, same shape as the Discord flow: a state value in the signed
+   session, a code exchange, then one profile lookup. Only the public profile
+   (id, login, avatar) is stored, so no email or repo scope is requested. */
+app.get('/auth/github', (req, res) => {
+    if (!GITHUB_CREDENTIALS_OK) {
+        return sendAuthErrorPage(
+            res,
+            500,
+            'GitHub login is not configured',
+            'This deployment is missing usable GitHub OAuth credentials, so the login cannot start.',
+            githubConfigHints()
+        );
+    }
+
+    const redirectUri = buildRedirectUri(req, '/auth/github/callback');
+    const state = crypto.randomBytes(24).toString('hex');
+    req.session.oauthGithubState = state;
+    const githubAuthUrl = 'https://github.com/login/oauth/authorize'
+        + `?client_id=${encodeURIComponent(GH_CLIENT_ID)}`
+        + `&redirect_uri=${encodeURIComponent(redirectUri)}`
+        + `&scope=${encodeURIComponent('read:user')}&state=${state}`;
+    res.redirect(githubAuthUrl);
+});
+
+app.get('/auth/github/callback', async (req, res) => {
+    const code = typeof req.query.code === 'string' ? req.query.code : '';
+    const oauthError = typeof req.query.error === 'string' ? req.query.error : '';
+    const oauthErrorDescription =
+        typeof req.query.error_description === 'string' ? req.query.error_description : '';
+    const state = typeof req.query.state === 'string' ? req.query.state : '';
+    const expectedState = req.session && req.session.oauthGithubState;
+    if (req.session) delete req.session.oauthGithubState;
+
+    if (oauthError) {
+        return sendAuthErrorPage(
+            res,
+            400,
+            'GitHub rejected the login',
+            `${oauthError}${oauthErrorDescription ? ': ' + oauthErrorDescription : ''}`,
+            ['Start the login again from the Nix6 homepage.']
+        );
+    }
+
+    if (!GITHUB_CREDENTIALS_OK) {
+        return sendAuthErrorPage(
+            res,
+            500,
+            'GitHub login is not configured',
+            'This deployment is missing usable GitHub OAuth credentials, so the authorization code cannot be exchanged.',
+            githubConfigHints()
+        );
+    }
+
+    if (!code) {
+        return sendAuthErrorPage(
+            res,
+            400,
+            'No code provided from GitHub',
+            'GitHub did not return an authorization code.',
+            ['Start the login again from the Nix6 homepage.']
+        );
+    }
+
+    if (!expectedState || state.length !== expectedState.length ||
+        !crypto.timingSafeEqual(Buffer.from(state), Buffer.from(expectedState))) {
+        return sendAuthErrorPage(
+            res,
+            400,
+            'GitHub login could not be verified',
+            'The login response did not match the browser session that started it.',
+            ['Start the login again from the Nix6 homepage.', 'Make sure cookies are allowed for this site.']
+        );
+    }
+
+    try {
+        const tokenResponse = await fetch('https://github.com/login/oauth/access_token', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+            body: JSON.stringify({
+                client_id: GH_CLIENT_ID,
+                client_secret: GH_CLIENT_SECRET,
+                code: code,
+                redirect_uri: buildRedirectUri(req, '/auth/github/callback'),
+            }),
+        });
+
+        let tokenData = {};
+        try {
+            tokenData = await tokenResponse.json();
+        } catch (parseError) {
+            tokenData = {};
+        }
+
+        if (!tokenResponse.ok || !tokenData.access_token) {
+            const githubError = tokenData.error || `http_${tokenResponse.status}`;
+            console.error('[github-oauth] token exchange failed', {
+                status: tokenResponse.status,
+                githubError,
+                redirectUri: buildRedirectUri(req, '/auth/github/callback'),
+                clientIdPresent: Boolean(GH_CLIENT_ID),
+                clientSecretPresent: Boolean(GH_CLIENT_SECRET)
+            });
+            return sendAuthErrorPage(
+                res,
+                400,
+                'Failed to obtain access token from GitHub',
+                tokenData.error_description || JSON.stringify(tokenData),
+                ['The Client Secret in this deployment does not match the OAuth App, or the callback URL differs.',
+                 'Check the OAuth App callback URL and the GITHUB_CLIENT_SECRET variable, then redeploy.']
+            );
+        }
+
+        const userResponse = await fetch('https://api.github.com/user', {
+            headers: {
+                Authorization: `${tokenData.token_type || 'Bearer'} ${tokenData.access_token}`,
+                Accept: 'application/vnd.github+json',
+                'User-Agent': 'Nix6-Obfuscator'
+            },
+        });
+
+        let userData = {};
+        try {
+            userData = await userResponse.json();
+        } catch (parseError) {
+            userData = {};
+        }
+
+        if (!userResponse.ok || !userData.id) {
+            console.error('[github-oauth] user lookup failed', {
+                status: userResponse.status,
+                error: userData && userData.message
+            });
+            return sendAuthErrorPage(
+                res,
+                502,
+                'GitHub did not return your profile',
+                userData.message || 'The profile call failed.',
+                ['Try signing in again in a moment.']
+            );
+        }
+
+        const avatar = typeof userData.avatar_url === 'string'
+            && /^https:\/\/avatars\.githubusercontent\.com\//.test(userData.avatar_url)
+            ? userData.avatar_url
+            : '';
+
+        req.session.user = {
+            id: `gh_${userData.id}`,
+            username: userData.login || userData.name || 'GitHub User',
+            type: 'github',
+            avatar
+        };
+
+        res.redirect('/');
+    } catch (error) {
+        console.error('GitHub auth error:', error);
+        return sendAuthErrorPage(
+            res,
+            500,
+            'Internal Authentication Error',
+            'The server could not reach GitHub to finish the login.',
             ['Try signing in again in a moment.']
         );
     }

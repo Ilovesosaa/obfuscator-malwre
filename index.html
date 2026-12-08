@@ -4798,8 +4798,269 @@
             .christmas-bar-copy { order: 3; flex-basis: 100%; }
             .christmas-countdown { font-size: 0.62rem; }
         }
+        /* Snow on three depths: small flakes drift fast, the largest fall
+           slowly and slightly sideways. Each layer moves exactly one tile, so
+           the loop has no visible seam. */
+        .xmas-snow {
+            display: none;
+            position: fixed;
+            inset: 0;
+            overflow: hidden;
+            pointer-events: none;
+            z-index: 4;
+        }
+        body.christmas .xmas-snow { display: block; }
+        .xmas-snow i {
+            position: absolute;
+            inset: -20% 0;
+            display: block;
+            background-repeat: repeat;
+            will-change: transform;
+        }
+        .xmas-snow i:nth-child(1) {
+            background-image: radial-gradient(circle, rgba(255, 255, 255, 0.85) 1.3px, transparent 1.9px);
+            background-size: 90px 90px;
+            animation: xmas-fall-sm 12s linear infinite;
+        }
+        .xmas-snow i:nth-child(2) {
+            background-image: radial-gradient(circle, rgba(255, 255, 255, 0.5) 1px, transparent 1.6px);
+            background-size: 140px 140px;
+            animation: xmas-fall-md 22s linear infinite;
+            opacity: 0.8;
+        }
+        .xmas-snow i:nth-child(3) {
+            background-image: radial-gradient(circle, rgba(255, 255, 255, 0.32) 1.8px, transparent 2.4px);
+            background-size: 210px 210px;
+            animation: xmas-fall-lg 34s linear infinite;
+        }
+        @keyframes xmas-fall-sm { from { transform: translate3d(0, -90px, 0); } to { transform: translate3d(16px, 90px, 0); } }
+        @keyframes xmas-fall-md { from { transform: translate3d(0, -140px, 0); } to { transform: translate3d(-22px, 140px, 0); } }
+        @keyframes xmas-fall-lg { from { transform: translate3d(0, -210px, 0); } to { transform: translate3d(26px, 210px, 0); } }
+
+        /* Santa hat on the sidebar mark. The triangle is drawn with borders so
+           the white trim and pompom are not clipped. */
+        .logo-santa { display: none; }
+        body.christmas .sidebar-brand { position: relative; }
+        body.christmas .logo-santa {
+            display: block;
+            position: absolute;
+            left: 12px;
+            top: -12px;
+            width: 24px;
+            height: 20px;
+            background: linear-gradient(#f8f4e6, #f8f4e6) bottom center / 23px 4px no-repeat;
+            pointer-events: none;
+            z-index: 2;
+            filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.45));
+        }
+        body.christmas .logo-santa::before {
+            content: "";
+            position: absolute;
+            left: 3px;
+            top: 2px;
+            width: 0;
+            height: 0;
+            border-left: 9px solid transparent;
+            border-right: 9px solid transparent;
+            border-bottom: 14px solid #cf4747;
+            transform: rotate(16deg);
+        }
+        body.christmas .logo-santa::after {
+            content: "";
+            position: absolute;
+            right: 0;
+            top: 0;
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            background: #f8f4e6;
+        }
+
+        /* A string of lights along the top of the countdown bar, plus a warmer
+           glow on the title. */
+        body.christmas .christmas-bar {
+            position: relative;
+            overflow: visible;
+            border-color: rgba(232, 201, 122, 0.32);
+        }
+        body.christmas .christmas-bar::before {
+            content: "";
+            position: absolute;
+            left: 12px;
+            right: 12px;
+            top: -7px;
+            height: 9px;
+            background-image:
+                radial-gradient(circle at 4px 5px, #e25858 0 2.7px, transparent 3.3px),
+                radial-gradient(circle at 18px 5px, #8fd06b 0 2.7px, transparent 3.3px),
+                radial-gradient(circle at 32px 5px, #f2d98a 0 2.7px, transparent 3.3px),
+                linear-gradient(90deg, rgba(232, 201, 122, 0.5), rgba(232, 201, 122, 0.5));
+            background-size: 42px 9px, 42px 9px, 42px 9px, 100% 1px;
+            background-repeat: repeat, repeat, repeat, no-repeat;
+            background-position: 0 0, 0 0, 0 0, 0 0;
+            animation: xmas-twinkle 2.6s ease-in-out infinite;
+        }
+        @keyframes xmas-twinkle {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.55; }
+        }
+        body.christmas .christmas-bar-title svg {
+            stroke: #f2d98a;
+            animation: xmas-star 3.4s ease-in-out infinite;
+        }
+        @keyframes xmas-star {
+            0%, 100% { filter: drop-shadow(0 0 0 rgba(242, 217, 138, 0)); }
+            50% { filter: drop-shadow(0 0 6px rgba(242, 217, 138, 0.8)); }
+        }
+
+        /* ============================================================
+           Sign-in screen
+           A full-screen gate with GitHub, Discord and API-key entry.
+           It sits above the workspace but below the modal layer, and it
+           can be dismissed so the workspace still works without login.
+           ============================================================ */
+        .signin-screen {
+            position: fixed;
+            inset: 0;
+            z-index: 900;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 28px;
+            background:
+                radial-gradient(760px 460px at 18% 8%, rgba(255, 255, 255, 0.05), transparent 62%),
+                #08080a;
+        }
+        .signin-screen.active { display: flex; }
+        body.christmas .signin-screen {
+            background:
+                radial-gradient(760px 460px at 18% 8%, rgba(123, 214, 142, 0.10), transparent 62%),
+                radial-gradient(680px 420px at 88% 92%, rgba(214, 82, 82, 0.09), transparent 64%),
+                #070b08;
+        }
+        .signin-card {
+            width: 100%;
+            max-width: 600px;
+            padding: 40px 52px 34px;
+            animation: modal-in 0.32s ease both;
+        }
+        .signin-kicker {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.66rem;
+            font-weight: 600;
+            letter-spacing: 0.22em;
+            text-transform: uppercase;
+            color: #9a9a9f;
+        }
+        .signin-kicker i {
+            width: 9px;
+            height: 9px;
+            border-radius: 2px;
+            background: #b3e05a;
+            box-shadow: 0 0 12px rgba(179, 224, 90, 0.55);
+        }
+        body.christmas .signin-kicker i { background: #e8c97a; box-shadow: 0 0 12px rgba(232, 201, 122, 0.6); }
+        .signin-kicker::after {
+            content: "";
+            flex: 1;
+            height: 1px;
+            background: linear-gradient(90deg, rgba(255, 255, 255, 0.16), transparent);
+        }
+        .signin-title {
+            margin: 22px 0 10px;
+            font-family: 'Inter Tight', sans-serif;
+            font-size: clamp(2.2rem, 6vw, 2.9rem);
+            font-weight: 700;
+            letter-spacing: -0.02em;
+            color: #f4f4f5;
+        }
+        .signin-sub {
+            margin: 0 0 30px;
+            font-size: 0.95rem;
+            color: #a1a1a8;
+        }
+        .signin-provider {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+            width: 100%;
+            height: 56px;
+            margin-bottom: 14px;
+            border: 1px solid transparent;
+            border-radius: 12px;
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            font-size: 1rem;
+            font-weight: 700;
+            text-decoration: none;
+            cursor: pointer;
+            transition: transform 0.18s ease, background 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+        }
+        .signin-provider svg { width: 21px; height: 21px; flex: none; }
+        .signin-github {
+            background: linear-gradient(135deg, #c4ef74, #9fdc4f);
+            border-color: rgba(255, 255, 255, 0.35);
+            color: #0b1405;
+            box-shadow: 0 14px 34px -20px rgba(159, 220, 79, 0.75);
+        }
+        .signin-github:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 18px 38px -18px rgba(159, 220, 79, 0.85);
+        }
+        .signin-discord {
+            background: #131316;
+            border-color: #2b2b31;
+            color: #f4f4f5;
+        }
+        .signin-discord:hover { transform: translateY(-1px); background: #1a1a1f; border-color: #3a3a42; }
+        .signin-key {
+            background: transparent;
+            border-color: #26262b;
+            color: #b8b8bf;
+            font-size: 0.9rem;
+            height: 50px;
+            margin-bottom: 4px;
+        }
+        .signin-key:hover { border-color: #3d3d45; color: #f4f4f5; }
+        .signin-note {
+            margin: 20px 0 0;
+            text-align: center;
+            font-size: 0.84rem;
+            color: #8d8d94;
+        }
+        .signin-skip {
+            display: block;
+            margin: 14px auto 0;
+            background: none;
+            border: 0;
+            color: #6f6f77;
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            font-size: 0.76rem;
+            text-decoration: underline;
+            text-underline-offset: 3px;
+            cursor: pointer;
+        }
+        .signin-skip:hover { color: #b8b8bf; }
+        body.christmas .signin-github {
+            background: linear-gradient(135deg, #f4e5bb, #dcc27a);
+            color: #171004;
+        }
+        @media (max-width: 560px) {
+            .signin-screen { padding: 18px; }
+            .signin-card { padding: 26px 18px 22px; }
+            .signin-title { margin-top: 18px; }
+            .signin-provider { height: 52px; font-size: 0.92rem; }
+        }
+
         @media (prefers-reduced-motion: reduce) {
             body.christmas::after { animation: none; }
+            .xmas-snow i { animation: none; }
+            body.christmas .christmas-bar::before,
+            body.christmas .christmas-bar-title svg { animation: none; }
+            .signin-card { animation: none; }
         }
 
     </style>
@@ -4807,6 +5068,7 @@
 <body>
     <div class="scroll-progress" id="scrollProgress" aria-hidden="true"></div>
     <div class="ambient-glow" id="ambientGlow" aria-hidden="true"></div>
+    <div class="xmas-snow" aria-hidden="true"><i></i><i></i><i></i></div>
 
     <script>
         /* Seasonal theming.
@@ -4871,6 +5133,7 @@
             <div class="sidebar-brand-row">
                 <a class="sidebar-brand" href="#overview" data-view="overview" aria-label="Nix6 overview">
                     <span class="logo-mark" aria-hidden="true"></span>
+                    <span class="logo-santa" aria-hidden="true"></span>
                     <span class="sidebar-word">NIX<span>6</span></span>
                 </a>
                 <span class="sidebar-version">v1.1.0</span>
@@ -5482,6 +5745,30 @@
         <div class="hween-lantern" id="hweenLantern"></div>
     </div>
 
+    <div class="signin-screen" id="signinScreen" role="dialog" aria-modal="true" aria-labelledby="signinTitle">
+        <div class="signin-card">
+            <div class="signin-kicker"><i></i> Access</div>
+            <h1 class="signin-title" id="signinTitle">Sign in</h1>
+            <p class="signin-sub">Continue to your Nix6 panel.</p>
+
+            <a class="signin-provider signin-github" href="/auth/github">
+                <svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M12 .5C5.73.5.5 5.73.5 12a11.5 11.5 0 0 0 7.86 10.92c.58.1.79-.25.79-.56v-2c-3.2.7-3.88-1.54-3.88-1.54-.53-1.34-1.3-1.7-1.3-1.7-1.06-.72.08-.71.08-.71 1.17.08 1.78 1.2 1.78 1.2 1.04 1.79 2.74 1.27 3.4.97.11-.76.41-1.27.74-1.56-2.56-.29-5.25-1.28-5.25-5.7 0-1.26.45-2.29 1.19-3.1-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.18 1.18a11 11 0 0 1 5.8 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.12 3.05.74.81 1.19 1.84 1.19 3.1 0 4.43-2.7 5.4-5.27 5.69.42.36.8 1.08.8 2.18v3.23c0 .31.21.67.8.56A11.5 11.5 0 0 0 23.5 12C23.5 5.73 18.27.5 12 .5z"/></svg>
+                Continue with GitHub
+            </a>
+            <a class="signin-provider signin-discord" href="/auth/discord">
+                <svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M20.317 4.37a19.79 19.79 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.6 12.6 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.74 19.74 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028c.462-.63.874-1.295 1.226-1.994a.076.076 0 0 0-.041-.106 13.1 13.1 0 0 1-1.872-.892.077.077 0 0 1-.008-.128c.126-.094.252-.192.372-.291a.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.009c.12.099.246.198.373.292a.077.077 0 0 1-.006.127 12.3 12.3 0 0 1-1.873.891.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.84 19.84 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.03zM8.02 15.33c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.956-2.418 2.157-2.418 1.21 0 2.176 1.095 2.157 2.418 0 1.334-.956 2.419-2.157 2.419zm7.975 0c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.955-2.418 2.157-2.418 1.21 0 2.176 1.095 2.157 2.418 0 1.334-.946 2.419-2.157 2.419z"/></svg>
+                Continue with Discord
+            </a>
+            <button class="signin-provider signin-key" type="button" onclick="openKeyModal()">
+                <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 2l-3 3m-2 2l-2 2m5-7l1 1m-6 6a5 5 0 1 1-7 7 5 5 0 0 1 7-7z"/></svg>
+                Continue with an API key
+            </button>
+
+            <p class="signin-note">New here? Signing in creates your account automatically.</p>
+            <button class="signin-skip" type="button" onclick="dismissSignin()">Browse without signing in</button>
+        </div>
+    </div>
+
     <div class="modal-overlay" id="keyModal">
         <div class="modal-card">
             <h2 style="margin-bottom: 16px;">
@@ -5617,12 +5904,20 @@
         function validAvatarUrl(value) {
             const url = String(value || '');
             return /^data:image\/(?:png|jpe?g|webp);base64,/i.test(url)
-                || /^https:\/\/cdn\.discordapp\.com\//.test(url);
+                || /^https:\/\/cdn\.discordapp\.com\//.test(url)
+                || /^https:\/\/avatars\.githubusercontent\.com\//.test(url);
+        }
+
+        function providerLabel(type) {
+            if (type === 'github') return 'GitHub';
+            if (type === 'discord') return 'Discord';
+            if (type === 'key') return 'API key';
+            return 'Account';
         }
 
         function profileAvatarUrl() {
             if (validAvatarUrl(localProfile.avatar)) return localProfile.avatar;
-            if (currentUser && currentUser.type === 'discord' && validAvatarUrl(currentUser.avatar)) return currentUser.avatar;
+            if (currentUser && validAvatarUrl(currentUser.avatar)) return currentUser.avatar;
             return '';
         }
 
@@ -5640,9 +5935,7 @@
             const name = profileName();
             const avatar = profileAvatarUrl();
             const avatarHtml = avatarMarkup(name, avatar);
-            const provider = currentUser
-                ? (currentUser.type === 'discord' ? 'Discord session' : 'API key session')
-                : 'Local profile';
+            const provider = currentUser ? providerLabel(currentUser.type) : 'Guest';
 
             const sidebarAvatar = document.getElementById('sidebarAvatar');
             const accountAvatar = document.getElementById('accountAvatar');
@@ -5652,14 +5945,14 @@
             const sidebarName = document.getElementById('sidebarName');
             const sidebarMeta = document.getElementById('sidebarMeta');
             if (sidebarName) sidebarName.textContent = name;
-            if (sidebarMeta) sidebarMeta.textContent = provider;
+            if (sidebarMeta) sidebarMeta.textContent = currentUser ? `${provider} session` : 'Local profile';
 
             const displayName = document.getElementById('accountDisplayName');
             const authLabel = document.getElementById('accountAuthLabel');
             const accountSession = document.getElementById('accountSession');
             if (displayName) displayName.textContent = name;
             if (authLabel) authLabel.textContent = currentUser ? `Signed in with ${provider}` : 'Not signed in — profile is local';
-            if (accountSession) accountSession.textContent = currentUser ? provider : 'Guest';
+            if (accountSession) accountSession.textContent = currentUser ? `${provider} session` : 'Guest';
 
             const nameInput = document.getElementById('profileName');
             if (nameInput && document.activeElement !== nameInput) nameInput.value = localProfile.name || (currentUser && currentUser.username) || '';
@@ -5671,7 +5964,7 @@
             if (authActions) {
                 authActions.innerHTML = currentUser
                     ? `<button class="btn-primary" type="button" onclick="logout()">Log out</button>`
-                    : `<button class="btn-primary" type="button" onclick="openKeyModal()">Use API key</button><a class="btn-ghost" href="/auth/discord">Discord login</a>`;
+                    : `<a class="btn-primary" type="button" href="/auth/github">GitHub login</a><a class="btn-ghost" href="/auth/discord">Discord login</a><button class="btn-ghost" type="button" onclick="openKeyModal()">Use API key</button>`;
             }
         }
 
@@ -5870,7 +6163,7 @@
                 const res = await fetch('/api/me');
                 const data = await res.json();
                 if (data.authenticated && data.user) {
-                    renderUserWidget({ ...data.user, type: 'discord' });
+                    renderUserWidget({ ...data.user, type: data.user.type || data.user.provider || 'discord' });
                     if (data.isOwner) {
                         document.getElementById('ownerPanel').classList.add('active');
                         loadAdminKeys();
@@ -5906,12 +6199,35 @@
             if (widget) {
                 widget.innerHTML = `
                     <div class="sidebar-session">
-                        <span class="sidebar-session-state"><i class="status-dot"></i>${user.type === 'discord' ? 'Discord' : 'API key'} session</span>
+                        <span class="sidebar-session-state"><i class="status-dot"></i>${providerLabel(user.type)} session</span>
                         <button class="sidebar-logout" type="button" onclick="logout()">Log out</button>
                     </div>
                 `;
             }
+            hideSigninScreen();
             updateProfileUI();
+        }
+
+        /* The sign-in gate is shown once per tab after the session check says
+           there is no login. Anyone who wants to look around first can skip
+           it; the session check still runs again on every reload. */
+        function showSigninScreen() {
+            if (currentUser) return;
+            try {
+                if (sessionStorage.getItem('nix6_signin_skip') === '1') return;
+            } catch (e) {}
+            const screen = document.getElementById('signinScreen');
+            if (screen) screen.classList.add('active');
+        }
+
+        function hideSigninScreen() {
+            const screen = document.getElementById('signinScreen');
+            if (screen) screen.classList.remove('active');
+        }
+
+        function dismissSignin() {
+            try { sessionStorage.setItem('nix6_signin_skip', '1'); } catch (e) {}
+            hideSigninScreen();
         }
 
         function renderLoggedOutWidget() {
@@ -5920,14 +6236,16 @@
             if (widget) {
                 widget.innerHTML = `
                     <div class="auth-btn-group">
+                        <a href="/auth/github" class="discord-btn">GitHub Login</a>
+                        <a href="/auth/discord" class="discord-btn">Discord Login</a>
                         <button class="key-auth-btn" onclick="openKeyModal()" aria-label="API Key login" title="API Key login">
                             <svg class="ui-icon" style="width:14px;height:14px;" viewBox="0 0 24 24"><path d="M21 2l-2 2m-2 2l-2 2m2-2l2 2m-7 1a5 5 0 1 1-7 7 5 5 0 0 1 7-7z"/></svg>
                             <span class="key-auth-label">API Key</span>
                         </button>
-                        <a href="/auth/discord" class="discord-btn">Discord Login</a>
                     </div>
                 `;
             }
+            showSigninScreen();
             updateProfileUI();
         }
 
@@ -6032,6 +6350,7 @@
         }
 
         function logout() {
+            try { sessionStorage.removeItem('nix6_signin_skip'); } catch (e) {}
             localStorage.removeItem('nix6_api_key');
             localStorage.removeItem('nix6_discord_id');
             localStorage.removeItem('nix6_discord_user');
@@ -6108,7 +6427,7 @@
            the one line that tells the user what their runtime needs to fetch
            and compile the payload. */
         const TARGET_META = {
-            auto: { chip: 'EXECUTOR', ext: 'luau', hint: 'One line: loadstring(game:HttpGet(url))(), the form every Roblox executor supports.' },
+            auto: { chip: 'EXECUTOR', ext: 'luau', hint: 'One line: (loadstring or load)(game:HttpGet(url))(), so it also runs where only load exists.' },
             mobile: { chip: 'MOBILE', ext: 'luau', hint: 'Delta-safe one line: game:HttpGet first, then request/http_request if its TLS path fails.' },
             studio: { chip: 'STUDIO', ext: 'luau', hint: 'One line through HttpService:GetAsync. Studio must have LoadStringEnabled turned on or the chunk cannot compile.' },
             lua51: { chip: 'LUA 5.1', ext: 'lua', hint: 'Desktop Lua: three lines. Needs luasocket or a curl binary, since plain Lua has no HTTP of its own.' },
