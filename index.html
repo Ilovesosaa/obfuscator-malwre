@@ -4837,43 +4837,22 @@
         @keyframes xmas-fall-md { from { transform: translate3d(0, -140px, 0); } to { transform: translate3d(-22px, 140px, 0); } }
         @keyframes xmas-fall-lg { from { transform: translate3d(0, -210px, 0); } to { transform: translate3d(26px, 210px, 0); } }
 
-        /* Santa hat on the sidebar mark. The triangle is drawn with borders so
-           the white trim and pompom are not clipped. */
-        .logo-santa { display: none; }
+        /* A gold star on the corner of the sidebar mark. */
+        .logo-star { display: none; }
         body.christmas .sidebar-brand { position: relative; }
-        body.christmas .logo-santa {
+        body.christmas .logo-star {
             display: block;
             position: absolute;
-            left: 19px;
-            top: -7px;
-            width: 19px;
-            height: 15px;
-            background: linear-gradient(#f8f4e6, #f8f4e6) bottom center / 18px 3px no-repeat;
+            left: 26px;
+            top: -5px;
+            width: 11px;
+            height: 11px;
+            background: #f2d98a;
+            clip-path: polygon(50% 0%, 61% 39%, 100% 50%, 61% 61%, 50% 100%, 39% 61%, 0% 50%, 39% 39%);
+            filter: drop-shadow(0 0 6px rgba(242, 217, 138, 0.85));
             pointer-events: none;
             z-index: 2;
-            filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.5));
-        }
-        body.christmas .logo-santa::before {
-            content: "";
-            position: absolute;
-            left: 3px;
-            top: 1px;
-            width: 0;
-            height: 0;
-            border-left: 7px solid transparent;
-            border-right: 7px solid transparent;
-            border-bottom: 11px solid #cf4747;
-            transform: rotate(18deg);
-        }
-        body.christmas .logo-santa::after {
-            content: "";
-            position: absolute;
-            right: 0;
-            top: 0;
-            width: 5px;
-            height: 5px;
-            border-radius: 50%;
-            background: #f8f4e6;
+            animation: xmas-star 3.4s ease-in-out infinite;
         }
 
         /* A string of lights along the top of the countdown bar, plus a warmer
@@ -5129,7 +5108,7 @@
             <div class="sidebar-brand-row">
                 <a class="sidebar-brand" href="#overview" data-view="overview" aria-label="Nix6 overview">
                     <span class="logo-mark" aria-hidden="true"></span>
-                    <span class="logo-santa" aria-hidden="true"></span>
+                    <span class="logo-star" aria-hidden="true"></span>
                     <span class="sidebar-word">NIX<span>6</span></span>
                 </a>
                 <span class="sidebar-version">v1.1.0</span>
