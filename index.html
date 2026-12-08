@@ -4807,7 +4807,7 @@
             inset: 0;
             overflow: hidden;
             pointer-events: none;
-            z-index: 4;
+            z-index: 0;
         }
         body.christmas .xmas-snow { display: block; }
         .xmas-snow i {
@@ -4844,34 +4844,34 @@
         body.christmas .logo-santa {
             display: block;
             position: absolute;
-            left: 12px;
-            top: -12px;
-            width: 24px;
-            height: 20px;
-            background: linear-gradient(#f8f4e6, #f8f4e6) bottom center / 23px 4px no-repeat;
+            left: 19px;
+            top: -7px;
+            width: 19px;
+            height: 15px;
+            background: linear-gradient(#f8f4e6, #f8f4e6) bottom center / 18px 3px no-repeat;
             pointer-events: none;
             z-index: 2;
-            filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.45));
+            filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.5));
         }
         body.christmas .logo-santa::before {
             content: "";
             position: absolute;
             left: 3px;
-            top: 2px;
+            top: 1px;
             width: 0;
             height: 0;
-            border-left: 9px solid transparent;
-            border-right: 9px solid transparent;
-            border-bottom: 14px solid #cf4747;
-            transform: rotate(16deg);
+            border-left: 7px solid transparent;
+            border-right: 7px solid transparent;
+            border-bottom: 11px solid #cf4747;
+            transform: rotate(18deg);
         }
         body.christmas .logo-santa::after {
             content: "";
             position: absolute;
             right: 0;
             top: 0;
-            width: 7px;
-            height: 7px;
+            width: 5px;
+            height: 5px;
             border-radius: 50%;
             background: #f8f4e6;
         }
@@ -5044,10 +5044,6 @@
             cursor: pointer;
         }
         .signin-skip:hover { color: #b8b8bf; }
-        body.christmas .signin-github {
-            background: linear-gradient(135deg, #f4e5bb, #dcc27a);
-            color: #171004;
-        }
         @media (max-width: 560px) {
             .signin-screen { padding: 18px; }
             .signin-card { padding: 26px 18px 22px; }
