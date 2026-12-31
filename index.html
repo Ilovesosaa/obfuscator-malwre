@@ -74,7 +74,6 @@
         :where(a, button, input, select, textarea, label,
             .sidebar-link, .sidebar-brand, .overview-card, .overview-stat,
             .engine-panel, .feature-card, .card, .hud-card, .option-toggle,
-            .vault-item, .key-row, .icon-btn, .christmas-bar,
             .delta-announcement, .nav-links a, .signin-provider,
             .signin-skip, .toast, .sidebar-logout) {
             transition: border-color var(--transition-fast),
@@ -4640,333 +4639,6 @@
             .sidebar-identity { display: none; }
             .sidebar-user { flex: 0 0 auto; }
         }
-        @media (prefers-reduced-motion: reduce) {
-            .app-view.is-active { animation: none; }
-            .engine-live-dot { animation: none; }
-            .overview-card { transition: none; }
-        }
-
-        /* ============================================================
-           Christmas theme
-           Scoped under body.christmas so the default theme is untouched
-           outside the season. The palette stays monochrome — graphite,
-           silver and white — and the season arrives through frost, snow
-           and light instead of colour.
-           ============================================================ */
-        body.christmas {
-            --bg-base: #070708;
-            --bg-surface: #0b0b0d;
-            --bg-card: #101012;
-            --bg-input: #09090b;
-            --bg-raised: #141417;
-            --border-subtle: #24242a;
-            --border-strong: #35353c;
-            --border-hover: #5b5b64;
-            --text-primary: #f6f6f4;
-            --text-secondary: #aeaeb4;
-            --text-dim: #7e7e86;
-            --accent: #ffffff;
-            --accent-2: #c9c9d0;
-            --spot-rgb: 255, 255, 255;
-        }
-
-        body.christmas::before {
-            background:
-                radial-gradient(980px 540px at 14% -10%, rgba(214, 224, 255, 0.075), transparent 62%),
-                radial-gradient(760px 460px at 96% 0%, rgba(255, 255, 255, 0.05), transparent 64%);
-        }
-        body.christmas::after {
-            background-image:
-                radial-gradient(circle, rgba(255, 255, 255, 0.05) 1px, transparent 1.6px),
-                radial-gradient(circle, rgba(255, 255, 255, 0.03) 1px, transparent 1.6px);
-            background-size: 53px 53px, 89px 89px;
-            background-position: 7px 3px, 43px 31px;
-            mask-image: none;
-            -webkit-mask-image: none;
-            opacity: 0.6;
-        }
-
-        .christmas-bar {
-            display: none;
-            align-items: center;
-            gap: 14px;
-            margin-bottom: 10px;
-            padding: 12px 17px;
-            border: 1px solid rgba(255, 255, 255, 0.16);
-            border-radius: 13px;
-            background:
-                linear-gradient(180deg, rgba(255, 255, 255, 0.06), rgba(255, 255, 255, 0.012) 55%),
-                linear-gradient(100deg, #141418, #0d0d10 58%, #141418);
-            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.09), 0 18px 40px -34px rgba(0, 0, 0, 0.95);
-            color: #f6f6f4;
-            font-family: 'Inter Tight', sans-serif;
-        }
-        body.christmas .christmas-bar { display: flex; }
-        .christmas-bar-title {
-            display: inline-flex;
-            align-items: center;
-            gap: 8px;
-            font-size: 0.78rem;
-            font-weight: 700;
-            letter-spacing: 0.02em;
-            white-space: nowrap;
-        }
-        .christmas-bar-title svg {
-            width: 17px;
-            height: 17px;
-            flex: none;
-            fill: none;
-            stroke: #ffffff;
-            stroke-width: 1.6;
-            stroke-linecap: round;
-            stroke-linejoin: round;
-        }
-        .christmas-bar-copy {
-            color: #9a9aa2;
-            font-size: 0.73rem;
-        }
-        .christmas-countdown {
-            display: inline-flex;
-            align-items: center;
-            gap: 7px;
-            margin-left: auto;
-            padding: 5px 11px;
-            border: 1px solid rgba(255, 255, 255, 0.15);
-            border-radius: 999px;
-            background: rgba(255, 255, 255, 0.04);
-            color: #f2f2f0;
-            font-family: 'JetBrains Mono', monospace;
-            font-size: 0.68rem;
-            font-variant-numeric: tabular-nums;
-            white-space: nowrap;
-        }
-        .christmas-countdown::before {
-            content: "";
-            width: 5px;
-            height: 5px;
-            flex: none;
-            border-radius: 50%;
-            background: #ffffff;
-            box-shadow: 0 0 9px rgba(255, 255, 255, 0.9);
-            animation: xmas-twinkle 3.6s ease-in-out infinite;
-        }
-
-        body.christmas .app-sidebar {
-            background:
-                linear-gradient(180deg, rgba(255, 255, 255, 0.055), transparent 20%),
-                linear-gradient(180deg, #0b0b0d, #08080a);
-            border-right-color: rgba(255, 255, 255, 0.1);
-        }
-        body.christmas .sidebar-brand .logo-mark {
-            filter: drop-shadow(0 0 12px rgba(226, 234, 255, 0.42));
-        }
-        body.christmas .sidebar-word { color: #ffffff; }
-        body.christmas .sidebar-word span { color: #d9d9e0; }
-        body.christmas .sidebar-version {
-            color: #b9b9c2;
-            border-color: rgba(255, 255, 255, 0.18);
-            background: rgba(255, 255, 255, 0.03);
-        }
-        body.christmas .sidebar-label { color: #7c7c85; }
-        body.christmas .sidebar-link { color: #a8a8b0; }
-        body.christmas .sidebar-link:hover {
-            color: #ffffff;
-            background: rgba(255, 255, 255, 0.05);
-            border-color: rgba(255, 255, 255, 0.13);
-        }
-        body.christmas .sidebar-link.is-active {
-            color: #ffffff;
-            background:
-                linear-gradient(90deg, rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0.02));
-            border-color: rgba(255, 255, 255, 0.18);
-            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1);
-        }
-        body.christmas .sidebar-link.is-active::before {
-            background: #ffffff;
-            box-shadow: 0 0 12px rgba(255, 255, 255, 0.75);
-        }
-        body.christmas .sidebar-foot { border-top-color: rgba(255, 255, 255, 0.09); }
-        body.christmas .sidebar-user {
-            background: rgba(255, 255, 255, 0.035);
-            border-color: rgba(255, 255, 255, 0.12);
-        }
-        body.christmas .sidebar-avatar {
-            background: #1a1a1f;
-            border-color: rgba(255, 255, 255, 0.24);
-        }
-        body.christmas .sidebar-session-state .status-dot,
-        body.christmas .sidebar-status .status-dot {
-            background: #ffffff;
-            box-shadow: 0 0 9px rgba(255, 255, 255, 0.9);
-        }
-
-        body.christmas .delta-announcement {
-            border-color: rgba(255, 255, 255, 0.14);
-            background: linear-gradient(100deg, rgba(255, 255, 255, 0.055) 0%, rgba(255, 255, 255, 0.02) 55%, transparent 100%), #0e0e11;
-        }
-        body.christmas .delta-announcement:hover {
-            border-color: rgba(255, 255, 255, 0.28);
-            box-shadow: 0 20px 42px -30px rgba(0, 0, 0, 0.98), 0 0 24px -18px rgba(255, 255, 255, 0.45);
-        }
-        body.christmas .delta-announcement-copy strong { color: #ffffff; }
-        body.christmas .delta-announcement-copy span { color: #a9a9b1; }
-        body.christmas .delta-announcement-arrow { stroke: #ffffff; }
-
-        body.christmas .btn-primary {
-            background: linear-gradient(135deg, #ffffff 0%, #ececf0 46%, #bcbcc8 100%);
-            border-color: rgba(255, 255, 255, 0.7);
-            color: #09090c;
-            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 8px 24px -18px rgba(255, 255, 255, 0.6);
-        }
-        body.christmas .overview-card {
-            background:
-                radial-gradient(240px 150px at 100% 0%, rgba(236, 242, 255, 0.07), transparent 72%),
-                #101013;
-            border-color: rgba(255, 255, 255, 0.1);
-        }
-        body.christmas .overview-card:hover { border-color: rgba(255, 255, 255, 0.24); }
-        body.christmas .overview-title span { -webkit-text-fill-color: #d9d9e0; }
-        body.christmas ::selection { background: #ffffff; color: #08080a; }
-        body.christmas .status-dot {
-            background: #ffffff;
-            box-shadow: 0 0 9px rgba(255, 255, 255, 0.9);
-        }
-
-        /* A slow band of light that crosses the countdown bar. */
-        body.christmas .christmas-bar::after {
-            content: "";
-            position: absolute;
-            inset: 0;
-            border-radius: inherit;
-            clip-path: inset(0 round 13px);
-            background: linear-gradient(100deg, transparent 30%, rgba(255, 255, 255, 0.08) 50%, transparent 70%);
-            transform: translateX(-100%);
-            pointer-events: none;
-            animation: xmas-sweep 9s cubic-bezier(0.45, 0, 0.55, 1) infinite;
-        }
-        @keyframes xmas-sweep {
-            0% { transform: translateX(-100%); }
-            55% { transform: translateX(100%); }
-            100% { transform: translateX(100%); }
-        }
-
-        /* Frost collects along the top of the content column. */
-        body.christmas .app-content {
-            background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.035), transparent 170px);
-            background-repeat: no-repeat;
-        }
-
-        @media (max-width: 700px) {
-            .christmas-bar {
-                flex-wrap: wrap;
-                gap: 5px 12px;
-                padding: 10px 12px;
-            }
-            .christmas-bar-copy { order: 3; flex-basis: 100%; }
-            .christmas-countdown { font-size: 0.62rem; }
-        }
-        /* Snow on three depths: small flakes drift fast, the largest fall
-           slowly and slightly sideways. Each layer moves exactly one tile, so
-           the loop has no visible seam. */
-        .xmas-snow {
-            display: none;
-            position: fixed;
-            inset: 0;
-            overflow: hidden;
-            pointer-events: none;
-            z-index: 0;
-        }
-        body.christmas .xmas-snow { display: block; }
-        .xmas-snow i {
-            position: absolute;
-            inset: -20% 0;
-            display: block;
-            background-repeat: repeat;
-            will-change: transform;
-            contain: layout paint;
-        }
-        .xmas-snow i:nth-child(1) {
-            background-image: radial-gradient(circle, rgba(255, 255, 255, 0.9) 1.4px, transparent 2px);
-            background-size: 90px 90px;
-            animation: xmas-fall-sm 14s linear infinite;
-        }
-        .xmas-snow i:nth-child(2) {
-            background-image: radial-gradient(circle, rgba(255, 255, 255, 0.55) 1.1px, transparent 1.7px);
-            background-size: 140px 140px;
-            animation: xmas-fall-md 24s linear infinite;
-            opacity: 0.85;
-        }
-        .xmas-snow i:nth-child(3) {
-            background-image: radial-gradient(circle, rgba(255, 255, 255, 0.34) 2px, transparent 2.6px);
-            background-size: 210px 210px;
-            animation: xmas-fall-lg 36s linear infinite;
-        }
-        /* One depth layer fewer and no blur filter: the snow stays soft
-           because the dots are low opacity, not because the GPU blurs a
-           full-screen layer every frame. */
-        .xmas-snow i:nth-child(4) { display: none; }
-        @keyframes xmas-fall-sm { from { transform: translate3d(0, -90px, 0); } to { transform: translate3d(0, 90px, 0); } }
-        @keyframes xmas-fall-md { from { transform: translate3d(0, -140px, 0); } to { transform: translate3d(0, 140px, 0); } }
-        @keyframes xmas-fall-lg { from { transform: translate3d(0, -210px, 0); } to { transform: translate3d(0, 210px, 0); } }
-        @keyframes xmas-fall-xl { from { transform: translate3d(0, -280px, 0); } to { transform: translate3d(0, 280px, 0); } }
-
-        /* A frosted silver star on the corner of the sidebar mark. */
-        .logo-star { display: none; }
-        body.christmas .sidebar-brand { position: relative; }
-        body.christmas .logo-star {
-            display: block;
-            position: absolute;
-            left: 26px;
-            top: -6px;
-            width: 11px;
-            height: 11px;
-            background: #ffffff;
-            clip-path: polygon(50% 0%, 61% 39%, 100% 50%, 61% 61%, 50% 100%, 39% 61%, 0% 50%, 39% 39%);
-            filter: drop-shadow(0 0 7px rgba(255, 255, 255, 0.95));
-            pointer-events: none;
-            z-index: 2;
-            animation: xmas-star 4s ease-in-out infinite;
-        }
-
-        /* A string of white bulbs along the top of the countdown bar, with a
-           thin wire and short drop cords above each bulb. */
-        body.christmas .christmas-bar {
-            position: relative;
-            overflow: visible;
-            border-color: rgba(255, 255, 255, 0.2);
-        }
-        body.christmas .christmas-bar::before {
-            content: "";
-            position: absolute;
-            left: 14px;
-            right: 14px;
-            top: -6px;
-            height: 9px;
-            background-image:
-                radial-gradient(circle at 6px 6px, #ffffff 0 2.4px, transparent 3.1px),
-                radial-gradient(circle at 20px 6px, rgba(255, 255, 255, 0.72) 0 2.1px, transparent 2.8px),
-                radial-gradient(circle at 34px 6px, rgba(255, 255, 255, 0.42) 0 2.1px, transparent 2.8px),
-                linear-gradient(90deg, rgba(255, 255, 255, 0.12), rgba(255, 255, 255, 0.12));
-            background-size: 42px 9px, 42px 9px, 42px 9px, 100% 1px;
-            background-repeat: repeat, repeat, repeat, no-repeat;
-            background-position: 0 0, 0 0, 0 0, 0 0;
-            filter: drop-shadow(0 0 5px rgba(255, 255, 255, 0.55));
-            pointer-events: none;
-            animation: xmas-twinkle 4.6s ease-in-out infinite;
-        }
-        @keyframes xmas-twinkle {
-            0%, 100% { opacity: 1; }
-            50% { opacity: 0.6; }
-        }
-        body.christmas .christmas-bar-title svg {
-            stroke: #ffffff;
-            animation: xmas-star 4s ease-in-out infinite;
-        }
-        @keyframes xmas-star {
-            0%, 100% { filter: drop-shadow(0 0 0 rgba(255, 209, 102, 0)); }
-            50% { filter: drop-shadow(0 0 8px rgba(255, 209, 102, 0.9)); }
-        }
-
         /* ============================================================
            Sign-in screen
            A full-screen gate with GitHub, Discord and API-key entry.
@@ -4986,12 +4658,6 @@
                 #08080a;
         }
         .signin-screen.active { display: flex; }
-        body.christmas .signin-screen {
-            background:
-                radial-gradient(760px 460px at 18% 8%, rgba(214, 226, 255, 0.09), transparent 62%),
-                radial-gradient(680px 420px at 88% 92%, rgba(255, 255, 255, 0.05), transparent 64%),
-                #08080a;
-        }
         .signin-card {
             width: 100%;
             max-width: 600px;
@@ -5016,7 +4682,6 @@
             background: #ffffff;
             box-shadow: 0 0 12px rgba(255, 255, 255, 0.6);
         }
-        body.christmas .signin-kicker i { background: #ffffff; box-shadow: 0 0 12px rgba(255, 255, 255, 0.75); }
         .signin-kicker::after {
             content: "";
             flex: 1;
@@ -5110,14 +4775,6 @@
             .signin-provider { height: 52px; font-size: 0.92rem; }
         }
 
-        @media (prefers-reduced-motion: reduce) {
-            body.christmas::after { animation: none; }
-            .xmas-snow i { animation: none; }
-            body.christmas .christmas-bar::before,
-            body.christmas .christmas-bar-title svg { animation: none; }
-            .signin-card { animation: none; }
-            body.christmas .christmas-bar::after { animation: none; display: none; }
-        }
 
         /* ============================================================
            FROSTOX // AFTERGLOW
@@ -5134,17 +4791,9 @@
                 radial-gradient(640px 360px at 6% 104%, rgba(255, 255, 255, 0.028), transparent 70%),
                 #080808;
         }
-        body.christmas .app-content {
-            background:
-                radial-gradient(900px 430px at 72% -10%, rgba(218, 228, 255, 0.1), transparent 62%),
-                radial-gradient(640px 360px at 6% 104%, rgba(255, 255, 255, 0.03), transparent 70%),
-                #080808;
-            background-repeat: no-repeat;
-        }
 
         /* ---------- sidebar: glassy depth + brighter active row ---------- */
-        .app-sidebar,
-        body.christmas .app-sidebar {
+        .app-sidebar {
             background:
                 linear-gradient(180deg, rgba(255, 255, 255, 0.045), transparent 140px),
                 linear-gradient(180deg, #0d0d10, #09090b);
@@ -5154,35 +4803,19 @@
             filter: drop-shadow(0 0 12px rgba(255, 255, 255, 0.35));
         }
         .sidebar-link { border: 1px solid transparent; border-radius: 10px; }
-        .sidebar-link.is-active,
-        body.christmas .sidebar-link.is-active {
+        .sidebar-link.is-active {
             color: #ffffff;
             border-color: rgba(255, 255, 255, 0.16);
             background: linear-gradient(90deg, rgba(255, 255, 255, 0.12), rgba(255, 255, 255, 0.025));
             box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 8px 22px -18px #000;
         }
-        .sidebar-link.is-active::before,
-        body.christmas .sidebar-link.is-active::before {
+        .sidebar-link.is-active::before {
             background: linear-gradient(180deg, #ffffff, #8a8a8a);
             box-shadow: 0 0 14px rgba(255, 255, 255, 0.85);
         }
 
         /* ---------- announcement bars ---------- */
-        .christmas-bar,
-        body.christmas .christmas-bar {
-            border-color: rgba(255, 255, 255, 0.2);
-            background:
-                linear-gradient(180deg, rgba(255, 255, 255, 0.085), rgba(255, 255, 255, 0.015) 55%),
-                linear-gradient(100deg, #17171c, #0e0e11 58%, #17171c);
-            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 22px 46px -34px #000, 0 0 34px -24px rgba(214, 226, 255, 0.7);
-        }
-        .christmas-countdown {
-            border-color: rgba(255, 255, 255, 0.24);
-            background: rgba(255, 255, 255, 0.06);
-            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1);
-        }
-        .delta-announcement,
-        body.christmas .delta-announcement {
+        .delta-announcement {
             border-color: rgba(255, 255, 255, 0.14);
             background: linear-gradient(100deg, #1c1c20 0%, #141417 55%, #101013 100%);
         }
@@ -5229,14 +4862,12 @@
         }
 
         /* ---------- primary buttons: bright chrome ---------- */
-        .app-view .btn-primary,
-        body.christmas .app-view .btn-primary {
+        .app-view .btn-primary {
             background: linear-gradient(135deg, #ffffff, #d9d9e0 52%, #f4f4f8);
             border-color: rgba(255, 255, 255, 0.85);
             box-shadow: 0 1px 0 #ffffff inset, 0 10px 30px -12px rgba(255, 255, 255, 0.45), 0 0 0 1px rgba(255, 255, 255, 0.08);
         }
-        .app-view .btn-primary:hover:not(:disabled),
-        body.christmas .app-view .btn-primary:hover:not(:disabled) {
+        .app-view .btn-primary:hover:not(:disabled) {
             background: linear-gradient(135deg, #ffffff, #e6e6ec 52%, #ffffff);
             box-shadow: 0 1px 0 #ffffff inset, 0 14px 36px -12px rgba(255, 255, 255, 0.6);
             transform: translateY(-2px);
@@ -5395,8 +5026,7 @@
         }
 
         /* ---------- overview cards: gloss sweep + pill index ---------- */
-        .overview-view .overview-card,
-        body.christmas .overview-card {
+        .overview-view .overview-card {
             position: relative;
             overflow: hidden;
             border-color: rgba(255, 255, 255, 0.1);
@@ -5421,8 +5051,7 @@
         .overview-view .overview-card:hover::before {
             transform: skewX(-18deg) translateX(480%);
         }
-        .overview-view .overview-card:hover,
-        body.christmas .overview-card:hover {
+        .overview-view .overview-card:hover {
             transform: translateY(-4px);
             border-color: rgba(255, 255, 255, 0.26);
             box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 26px 50px -34px #000;
@@ -5490,16 +5119,11 @@
 
         /* ---------- lite mode: visuals stay, continuous motion goes ---------- */
         html.lite .app-content { scroll-behavior: auto; }
-        html.lite .xmas-snow { display: none !important; }
         html.lite .app-sidebar,
         html.lite .app-content {
             -webkit-backdrop-filter: none !important;
             backdrop-filter: none !important;
         }
-        html.lite .christmas-bar::before,
-        html.lite .christmas-bar::after,
-        html.lite .christmas-bar-title svg,
-        html.lite .christmas-countdown::before,
         html.lite .logo-highlight,
         html.lite .engine-orbit,
         html.lite .engine-live-dot::after,
@@ -5531,11 +5155,11 @@
         }
 
         /* ============================================================
-           FROSTOX // NOEL MATTE
-           A solid, flat monochrome shell: no frosted glass, no blur,
-           no gloss sweeps. Colour lives only in the holiday trim
-           (lights, the sidebar thread, the hat, the snow flecks and
-           the online dots). Static or transform-only motion.
+           FROSTOX // SMOOTH MATTE
+           A clean, solid monochrome shell with fluid motion: no
+           frosted glass, no blur, no seasonal trim. Opaque surfaces,
+           one soft top light, and short eased motion on every
+           control, card and tab change.
            ============================================================ */
 
         /* ---------- no glass anywhere ---------- */
@@ -5551,53 +5175,76 @@
         .overview-card,
         .overview-stat,
         .engine-panel,
-        .christmas-bar,
         .delta-announcement {
             backdrop-filter: none !important;
             -webkit-backdrop-filter: none !important;
         }
 
-        /* ---------- flat, opaque surfaces ---------- */
-        body.christmas::before {
-            background: radial-gradient(900px 480px at 50% -18%, rgba(255, 255, 255, 0.05), transparent 62%);
+        /* ---------- smooth surface: two soft washes, no dot grid ---------- */
+        body::before,
+        body::after {
+            animation: none !important;
+            mask-image: none;
+            -webkit-mask-image: none;
         }
+        body::before {
+            background: radial-gradient(1000px 520px at 50% -18%, rgba(255, 255, 255, 0.06), transparent 64%);
+            opacity: 1;
+        }
+        body::after {
+            background-image: radial-gradient(900px 400px at 82% -12%, rgba(255, 255, 255, 0.035), transparent 72%);
+            background-size: auto;
+            opacity: 1;
+        }
+
         header {
             background: #0c0c0f;
             border-bottom-color: #1f1f26;
         }
-        .app-content,
-        body.christmas .app-content {
-            background: #0a0a0d;
-        }
-        /* Solid sidebar with a thin red-gold-green thread along its top. */
-        .app-sidebar,
-        body.christmas .app-sidebar {
+        .app-content {
             background:
-                linear-gradient(90deg, #e5484d 0%, #ffd166 48%, #2fbf71 100%) top / 100% 3px no-repeat,
-                linear-gradient(180deg, #101014, #0b0b0e 150px);
+                radial-gradient(900px 430px at 72% -10%, rgba(255, 255, 255, 0.06), transparent 62%),
+                #0a0a0d;
+            scrollbar-color: #33333c transparent;
+        }
+        .app-content::-webkit-scrollbar-thumb { background: #2e2e37; border-radius: 8px; border: 2px solid #0a0a0d; }
+        .app-content::-webkit-scrollbar-thumb:hover { background: #474752; }
+
+        /* ---------- sidebar: one solid slab ---------- */
+        .app-sidebar {
+            background: linear-gradient(180deg, #101014, #0b0b0e 150px);
             border-right: 1px solid #1f1f26;
         }
-        .btn-ghost {
-            background: #15151a;
-            border-color: #2c2c34;
+        .sidebar-link {
+            transition: background-color 0.24s var(--ease-out), border-color 0.24s var(--ease-out),
+                        color 0.24s var(--ease-out), transform 0.24s var(--ease-out);
         }
-        .btn-ghost:hover {
-            background: #1d1d24;
-            border-color: #45454f;
+        .sidebar-link:hover { background: #15151a; border-color: #2b2b33; }
+        .sidebar-link:active { transform: scale(0.985); }
+        .sidebar-link.is-active { background: #1a1a21; border-color: #34343e; box-shadow: none; }
+        .sidebar-link.is-active::before {
+            transition: transform 0.28s var(--ease-out), opacity 0.28s var(--ease-out);
         }
+        .sidebar-user { background: #141419; border-color: #26262e; }
+        .sidebar-version { background: #16161b; border-color: #2c2c35; }
+
+        /* ---------- solid, softly-lit panels ---------- */
+        .btn-ghost { background: #15151a; border-color: #2c2c34; }
+        .btn-ghost:hover { background: #1d1d24; border-color: #45454f; }
         .modal-overlay { background: rgba(4, 4, 6, 0.92); }
 
         .overview-view .overview-card,
-        body.christmas .overview-card,
         .app-view .card,
         .card,
         .overview-stat,
         .engine-panel,
         .compiler-view .hud-card,
         .hud-card {
-            background: #121216;
+            background: linear-gradient(180deg, #131318, #101014);
             border: 1px solid #24242c;
-            box-shadow: none;
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.035);
+            transition: transform 0.34s var(--ease-out), border-color 0.34s var(--ease-out),
+                        box-shadow 0.34s var(--ease-out), background-color 0.34s var(--ease-out);
         }
         .overview-view .overview-card::before { display: none !important; }
         .overview-stat::after { display: none; }
@@ -5606,120 +5253,111 @@
 
         .overview-stat:hover,
         .overview-view .overview-card:hover,
-        body.christmas .overview-card:hover,
         .app-view .card:hover {
             border-color: #3e3e49;
-            box-shadow: none;
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 22px 44px -32px rgba(0, 0, 0, 0.9);
         }
+        .overview-view .overview-card:hover { transform: translateY(-3px); }
+        .overview-stat:hover { transform: translateY(-2px); }
 
         .overview-card-index {
             background: #191920;
             border-color: #2e2e37;
+            transition: background-color 0.3s var(--ease-out), border-color 0.3s var(--ease-out), color 0.3s var(--ease-out);
         }
-        .overview-card:hover .overview-card-index {
-            background: #23232c;
-            border-color: #4a4a55;
-        }
-        .sidebar-link:hover,
-        body.christmas .sidebar-link:hover { background: #15151a; border-color: #2b2b33; }
-        .sidebar-link.is-active,
-        body.christmas .sidebar-link.is-active {
-            background: #1a1a21;
-            border-color: #34343e;
-            box-shadow: none;
-        }
-        .sidebar-user,
-        body.christmas .sidebar-user { background: #141419; border-color: #26262e; }
-        .sidebar-version,
-        body.christmas .sidebar-version { background: #16161b; border-color: #2c2c35; }
+        .overview-card:hover .overview-card-index { background: #23232c; border-color: #4a4a55; }
+
         .stat-card, .hero-terminal { background: #121216; }
         .signin-discord { background: #141418; }
         .signin-key { background: #101014; border-color: #2a2a32; }
-
-        /* ---------- holiday trim: colour only on decorations ---------- */
-        body.christmas .sidebar-brand .logo-mark {
-            filter: drop-shadow(0 0 12px rgba(255, 170, 150, 0.4));
-        }
-        /* Multicolour bulbs along the countdown bar (red, gold, green, blue). */
-        body.christmas .christmas-bar {
-            background: linear-gradient(100deg, #1a1216 0%, #131217 46%, #10160f 100%);
-            border-color: #34303a;
-            box-shadow: none;
-        }
-        body.christmas .christmas-bar::after { display: none; }
-        body.christmas .christmas-bar::before {
-            background-image:
-                radial-gradient(circle at 8px 6px, #ff6b6b 0 2.5px, rgba(255, 107, 107, 0.38) 2.6px 4.8px, transparent 5.2px),
-                radial-gradient(circle at 29px 6px, #ffd166 0 2.5px, rgba(255, 209, 102, 0.38) 2.6px 4.8px, transparent 5.2px),
-                radial-gradient(circle at 50px 6px, #58d68d 0 2.5px, rgba(88, 214, 141, 0.38) 2.6px 4.8px, transparent 5.2px),
-                radial-gradient(circle at 71px 6px, #74b9ff 0 2.5px, rgba(116, 185, 255, 0.38) 2.6px 4.8px, transparent 5.2px),
-                linear-gradient(90deg, rgba(255, 255, 255, 0.2), rgba(255, 255, 255, 0.2));
-            background-size: 84px 9px, 84px 9px, 84px 9px, 84px 9px, 100% 1px;
-            background-repeat: repeat, repeat, repeat, repeat, no-repeat;
-            background-position: 0 0, 0 0, 0 0, 0 0, 0 0;
-        }
-        body.christmas .christmas-bar-title svg { stroke: #ffd166; }
-        body.christmas .christmas-countdown {
-            border-color: #36313c;
-            background: #17161c;
-            box-shadow: none;
-        }
-        body.christmas .christmas-countdown::before {
-            background: #ffd166;
-            box-shadow: 0 0 9px rgba(255, 209, 102, 0.9);
-        }
-        body.christmas .delta-announcement {
-            background: #151519;
-            border-color: #26262e;
-            box-shadow: none;
-        }
-        body.christmas .delta-announcement:hover {
-            border-color: #3b3b46;
-            box-shadow: none;
-        }
-
-        /* Online dots glow green for the season; the orbit dot is gold. */
-        body.christmas .status-dot {
-            background: #3ddc84;
-            box-shadow: 0 0 0 4px rgba(61, 220, 132, 0.12), 0 0 10px rgba(61, 220, 132, 0.85);
-        }
-        body.christmas .engine-live-dot {
-            background: #3ddc84;
-            box-shadow: 0 0 0 4px rgba(61, 220, 132, 0.14), 0 0 16px rgba(61, 220, 132, 0.85);
-        }
-        body.christmas .engine-live-dot::after { border-color: rgba(61, 220, 132, 0.6); }
-        body.christmas .engine-orbit::before {
-            background: #ffd166;
-            box-shadow: 0 0 0 4px rgba(255, 209, 102, 0.12), 0 0 16px rgba(255, 209, 102, 0.9);
-        }
-        body.christmas .overview-head::after {
-            background: radial-gradient(closest-side, rgba(255, 209, 102, 0.085), transparent 72%);
-        }
-
-        /* Coloured snow flecks: white on top, pale gold mid, mixed low. */
-        .xmas-snow i:nth-child(2) {
-            background-image: radial-gradient(circle, rgba(255, 214, 150, 0.62) 1.2px, transparent 1.8px);
-        }
-        .xmas-snow i:nth-child(3) {
-            background-image:
-                radial-gradient(circle, rgba(255, 138, 128, 0.5) 2px, transparent 2.6px),
-                radial-gradient(circle, rgba(255, 214, 120, 0.5) 2px, transparent 2.6px),
-                radial-gradient(circle, rgba(130, 220, 160, 0.45) 2px, transparent 2.6px),
-                radial-gradient(circle, rgba(160, 200, 255, 0.45) 2px, transparent 2.6px);
-            background-size: 270px 270px, 210px 210px, 300px 300px, 190px 190px;
-            background-position: 20px 30px, 110px 140px, 180px 70px, 50px 160px;
-        }
-
-        /* Sign-in screen: faint warm and green corner washes, gold kicker. */
-        body.christmas .signin-screen {
+        .signin-screen {
             background:
-                radial-gradient(640px 400px at 12% 8%, rgba(229, 72, 77, 0.1), transparent 62%),
-                radial-gradient(640px 400px at 88% 92%, rgba(47, 191, 113, 0.09), transparent 62%),
+                radial-gradient(640px 400px at 12% 8%, rgba(255, 255, 255, 0.045), transparent 62%),
+                radial-gradient(640px 400px at 88% 92%, rgba(255, 255, 255, 0.03), transparent 62%),
                 #08080a;
         }
-        body.christmas .signin-kicker i {
-            background: #ffd166;
-            box-shadow: 0 0 12px rgba(255, 209, 102, 0.75);
+        .signin-kicker i { background: #ffffff; box-shadow: 0 0 12px rgba(255, 255, 255, 0.55); }
+
+        .delta-announcement { background: #151519; border-color: #26262e; box-shadow: none; }
+        .delta-announcement:hover { border-color: #3b3b46; box-shadow: none; }
+
+        .status-dot {
+            background: #eaeaea;
+            box-shadow: 0 0 0 4px rgba(255, 255, 255, 0.08), 0 0 10px rgba(255, 255, 255, 0.7);
+        }
+        .engine-live-dot {
+            background: #eaeaea;
+            box-shadow: 0 0 0 4px rgba(255, 255, 255, 0.08), 0 0 16px rgba(255, 255, 255, 0.65);
+        }
+        .engine-live-dot::after { border-color: rgba(255, 255, 255, 0.35); }
+        .engine-orbit::before {
+            background: #ffffff;
+            box-shadow: 0 0 0 4px rgba(255, 255, 255, 0.08), 0 0 16px rgba(255, 255, 255, 0.7);
+        }
+
+        /* ---------- smooth controls ---------- */
+        .app-view .btn-primary,
+        .app-view .btn-ghost,
+        .btn-primary,
+        .btn-ghost {
+            transition: transform 0.22s var(--ease-out), background-color 0.22s var(--ease-out),
+                        border-color 0.22s var(--ease-out), box-shadow 0.22s var(--ease-out), color 0.22s var(--ease-out);
+        }
+        .app-view .btn-primary:active:not(:disabled),
+        .app-view .btn-ghost:active:not(:disabled),
+        .btn-primary:active:not(:disabled),
+        .btn-ghost:active:not(:disabled) { transform: scale(0.975); }
+        .app-view input[type="text"],
+        .app-view input[type="password"],
+        .app-view select,
+        .app-view textarea {
+            transition: border-color 0.24s var(--ease-out), box-shadow 0.24s var(--ease-out), background-color 0.24s var(--ease-out);
+        }
+        .option-toggle {
+            transition: border-color 0.22s var(--ease-out), background-color 0.22s var(--ease-out),
+                        color 0.22s var(--ease-out), transform 0.22s var(--ease-out);
+        }
+        .option-toggle:active { transform: scale(0.985); }
+        .vault-item, .key-row, .icon-btn {
+            transition: border-color 0.24s var(--ease-out), background-color 0.24s var(--ease-out),
+                        transform 0.24s var(--ease-out), box-shadow 0.24s var(--ease-out), color 0.24s var(--ease-out);
+        }
+        .icon-btn:active { transform: scale(0.92); }
+        .vault-item:hover, .key-row:hover { transform: translateY(-1px); }
+
+        /* ---------- smooth tabs: eased enter, plus a real cross-fade where supported ---------- */
+        .app-view.is-active { animation: view-in 0.42s var(--ease-out) both; }
+        @keyframes view-in {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        @supports (view-transition-name: none) {
+            .app-view.is-active { animation: none; }
+            /* Only the tab panel cross-fades; the sidebar and the header stay
+               perfectly still. */
+            .app-content { view-transition-name: content; }
+            ::view-transition-old(root), ::view-transition-new(root) { animation: none; }
+            ::view-transition-group(content) {
+                animation-duration: 0.32s;
+                animation-timing-function: var(--ease-out);
+            }
+            ::view-transition-old(content) {
+                animation: vt-out 0.16s cubic-bezier(0.4, 0, 1, 1) both;
+            }
+            ::view-transition-new(content) {
+                animation: vt-in 0.32s var(--ease-out) both;
+            }
+            @keyframes vt-out { to { opacity: 0; transform: translateY(-6px); } }
+            @keyframes vt-in { from { opacity: 0; transform: translateY(10px); } }
+        }
+
+        /* ---------- reduced motion: keep the page still ---------- */
+        @media (prefers-reduced-motion: reduce) {
+            html, .app-content { scroll-behavior: auto; }
+            .app-view.is-active { animation: none !important; }
+            ::view-transition-old(root), ::view-transition-new(root),
+            ::view-transition-old(content), ::view-transition-new(content) { animation: none !important; }
+            .sidebar-link, .btn-primary, .btn-ghost, .card, .overview-card, .overview-stat, .hud-card { transition: none !important; }
         }
 
     </style>
@@ -5727,7 +5365,6 @@
 <body>
     <div class="scroll-progress" id="scrollProgress" aria-hidden="true"></div>
     <div class="ambient-glow" id="ambientGlow" aria-hidden="true"></div>
-    <div class="xmas-snow" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
 
     <script>
         /* Seasonal theming.
@@ -5748,18 +5385,6 @@
 
         if (halloweenActiveAt(new Date())) {
             document.body.classList.add('halloween');
-        }
-
-        /* Christmas runs from mid-November through Boxing Day, local time.
-           The countdown target is always 25 December. */
-        function christmasActiveAt(date) {
-            var start = new Date(date.getFullYear(), 10, 15);
-            var end = new Date(date.getFullYear(), 11, 26);
-            return date >= start && date < end;
-        }
-
-        if (christmasActiveAt(new Date())) {
-            document.body.classList.add('christmas');
         }
 
         /* Low-power mode. Weak devices get the same layout with the heavy
@@ -5820,23 +5445,11 @@
                                     <stop offset="0" stop-color="#2b2b34"/>
                                     <stop offset="1" stop-color="#0c0c10"/>
                                 </linearGradient>
-                                <linearGradient id="sbHatGrad" gradientUnits="userSpaceOnUse" x1="-70" y1="-90" x2="90" y2="10">
-                                    <stop offset="0" stop-color="#ff7b72"/>
-                                    <stop offset="0.55" stop-color="#e03131"/>
-                                    <stop offset="1" stop-color="#a61e1e"/>
-                                </linearGradient>
                             </defs>
                             <polygon points="235.0,118.0 372.6,194.8 372.6,361.2 235.0,438.0 97.4,361.2 97.4,194.8" fill="url(#sbMarkGrad)"/>
                             <polygon points="235.0,118.0 372.6,194.8 372.6,361.2 235.0,438.0 97.4,361.2 97.4,194.8" fill="none" stroke="#ffffff" stroke-width="2" opacity="0.7"/>
                             <g transform="translate(235 292)" fill="none" stroke="url(#sbSnowGrad)" stroke-width="12" stroke-linecap="round" stroke-linejoin="round">
                                 <path d="M 0 0 L 65.82 38.00 M 40.81 23.56 L 64.91 13.82 M 40.81 23.56 L 44.43 49.31 M 0 0 L 0.00 76.00 M 0.00 47.12 L 20.49 63.13 M 0.00 47.12 L -20.49 63.13 M 0 0 L -65.82 38.00 M -40.81 23.56 L -44.43 49.31 M -40.81 23.56 L -64.91 13.82 M 0 0 L -65.82 -38.00 M -40.81 -23.56 L -64.91 -13.82 M -40.81 -23.56 L -44.43 -49.31 M 0 0 L -0.00 -76.00 M -0.00 -47.12 L -20.49 -63.13 M -0.00 -47.12 L 20.49 -63.13 M 0 0 L 65.82 -38.00 M 40.81 -23.56 L 44.43 -49.31 M 40.81 -23.56 L 64.91 -13.82"/>
-                            </g>
-                            <g transform="translate(224 144) rotate(-17) scale(0.92)">
-                                <path d="M -70 2 C -62 -50 -20 -86 40 -94 C 72 -98 104 -84 112 -56 C 92 -68 64 -64 40 -48 C 16 -32 -6 -14 -14 2 Z" fill="url(#sbHatGrad)" stroke="#141418" stroke-width="6" stroke-linejoin="round"/>
-                                <path d="M -38 -22 C -28 -48 -4 -66 24 -76" fill="none" stroke="#9b9ba7" stroke-width="5" stroke-linecap="round" opacity="0.55"/>
-                                <circle cx="116" cy="-54" r="21" fill="#ffffff" stroke="#141418" stroke-width="6"/>
-                                <rect x="-86" y="-14" width="170" height="34" rx="17" fill="#f6f6f8" stroke="#141418" stroke-width="6"/>
-                                <path d="M -62 4 H 62" stroke="#c2c2ce" stroke-width="4" stroke-linecap="round" opacity="0.7"/>
                             </g>
                         </svg>
                     </span>
@@ -5897,14 +5510,6 @@
 
         <div class="app-content" id="appContent">
             <div class="app-announcement-wrap">
-                <div class="christmas-bar" id="christmasBar" aria-label="Countdown to Christmas">
-                    <span class="christmas-bar-title">
-                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v20M4.2 6.5l15.6 11M19.8 6.5 4.2 17.5M9 4l3 2 3-2M9 20l3-2 3 2M4.5 9l3.4 1 1-3.4M18.5 15l-3.4-1-1 3.4"/></svg>
-                        Christmas at Frostox
-                    </span>
-                    <span class="christmas-bar-copy">A little extra polish for your holiday builds.</span>
-                    <span class="christmas-countdown" id="christmasCountdown">--d --:--:--</span>
-                </div>
                 <a class="delta-announcement" href="#compiler" data-view="compiler" aria-label="Delta now supported — open the compiler">
                     <span class="delta-announcement-copy">
                         <strong>Delta now supported</strong>
@@ -6775,22 +6380,37 @@
         function setActiveView(name, { scroll = true } = {}) {
             const id = normalizeViewName(name);
             if (!VIEW_IDS.includes(id)) return false;
+            const previousId = document.body.dataset.view || '';
+            const firstPaint = !VIEW_IDS.includes(previousId);
+            const changed = previousId !== id;
 
-            document.querySelectorAll('.app-view').forEach((view) => {
-                view.classList.toggle('is-active', view.id === id);
-            });
-            document.querySelectorAll('.sidebar-link').forEach((link) => {
-                link.classList.toggle('is-active', link.dataset.view === id);
-            });
-            document.body.dataset.view = id;
+            const apply = () => {
+                if (scroll) {
+                    const content = document.getElementById('appContent');
+                    if (content && window.innerWidth > 960) content.scrollTop = 0;
+                    else window.scrollTo(0, 0);
+                }
+                document.querySelectorAll('.app-view').forEach((view) => {
+                    view.classList.toggle('is-active', view.id === id);
+                });
+                document.querySelectorAll('.sidebar-link').forEach((link) => {
+                    link.classList.toggle('is-active', link.dataset.view === id);
+                });
+                document.body.dataset.view = id;
 
-            const active = document.getElementById(id);
-            if (active) active.querySelectorAll('.reveal').forEach((el) => el.classList.add('is-visible'));
+                const active = document.getElementById(id);
+                if (active) active.querySelectorAll('.reveal').forEach((el) => el.classList.add('is-visible'));
+            };
 
-            if (scroll) {
-                const content = document.getElementById('appContent');
-                if (content && window.innerWidth > 960) content.scrollTo({ top: 0, behavior: 'auto' });
-                else window.scrollTo({ top: 0, behavior: 'auto' });
+            /* A real cross-fade between tabs where the browser supports the
+               View Transitions API. Lite devices and reduced-motion users
+               switch instantly. */
+            const calm = document.documentElement.classList.contains('lite') ||
+                (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+            if (changed && !firstPaint && !calm && typeof document.startViewTransition === 'function') {
+                document.startViewTransition(apply);
+            } else {
+                apply();
             }
             return true;
         }
@@ -7438,41 +7058,6 @@
             showToast('Loadstring copied to clipboard.', 'success'); 
         }
 
-        function initChristmasCountdown() {
-            if (!document.body.classList.contains('christmas')) return;
-            const el = document.getElementById('christmasCountdown');
-            if (!el) return;
-
-            function nextChristmas(now) {
-                const christmas = new Date(now.getFullYear(), 11, 25);
-                const boxingDay = new Date(now.getFullYear(), 11, 26);
-                if (now >= christmas && now < boxingDay) return null;
-                return now < christmas ? christmas : new Date(now.getFullYear() + 1, 11, 25);
-            }
-
-            function render() {
-                const now = new Date();
-                const target = nextChristmas(now);
-                if (!target) {
-                    el.textContent = 'Merry Christmas';
-                    return;
-                }
-                let ms = Math.max(0, target - now);
-                const days = Math.floor(ms / 86400000);
-                ms -= days * 86400000;
-                const hours = Math.floor(ms / 3600000);
-                ms -= hours * 3600000;
-                const minutes = Math.floor(ms / 60000);
-                ms -= minutes * 60000;
-                const seconds = Math.floor(ms / 1000);
-                const pad = (n) => (n < 10 ? '0' : '') + n;
-                el.textContent = days + 'd ' + pad(hours) + ':' + pad(minutes) + ':' + pad(seconds);
-            }
-
-            render();
-            window.setInterval(render, 1000);
-        }
-
         function initHalloween() {
             if (!document.body.classList.contains('halloween')) return;
             const el = document.getElementById('halloweenCountdown');
@@ -7744,7 +7329,6 @@
         initTabs();
         updateProfileUI();
         handleRouting();
-        initChristmasCountdown();
         initHalloween();
         initHalloweenLantern();
         updateTargetHint();
