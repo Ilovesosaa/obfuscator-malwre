@@ -6,7 +6,7 @@ const fs = require('fs');
 const os = require('os');
 const { execFileSync } = require('child_process');
 const fetch = require('node-fetch');
-const { controlFlowFlatten } = require('./lib/control-flow');
+const { controlFlowFlatten, controlFlowHarden } = require('./lib/control-flow');
 const { obfuscateWithUpstream } = require('./lib/source-obfuscator');
 
 const app = express();
@@ -29,7 +29,7 @@ const VAULT_GIST_ID = process.env.VAULT_GIST_ID;
 
 // Where the local-file backend writes. Vercel's filesystem is read-only apart
 // from /tmp, so on a serverless host this backend is for development only.
-const DATA_DIR = process.env.NIX6_DATA_DIR || __dirname;
+const DATA_DIR = process.env.FROSTOX_DATA_DIR || __dirname;
 let vaultDatabase = [];
 let keyDatabase = [];
 
@@ -94,7 +94,7 @@ async function readDocument(name) {
         const res = await fetch(`https://api.github.com/gists/${gistId}`, {
             headers: {
                 'Authorization': `token ${GITHUB_TOKEN}`,
-                'User-Agent': 'Vercel-Nix6-App'
+                'User-Agent': 'Vercel-Frostox-App'
             }
         });
         if (!res.ok) return null;
@@ -141,7 +141,7 @@ async function writeDocument(name, value) {
             headers: {
                 'Authorization': `token ${GITHUB_TOKEN}`,
                 'Content-Type': 'application/json',
-                'User-Agent': 'Vercel-Nix6-App'
+                'User-Agent': 'Vercel-Frostox-App'
             },
             body: JSON.stringify({ files: { [name]: { content: json } } })
         });
@@ -338,7 +338,7 @@ function buildLoader(rawTarget, rawUrl) {
     }
 
     if (target === 'mobile') {
-        return `local ok,src=pcall(function() return game:HttpGet("${url}") end); if not ok or type(src)~="string" or src=="" or src:match("^%s*<") then local r=request; if type(r)~="function" then r=http_request end; if type(r)~="function" and type(syn)=="table" then r=syn.request end; if type(r)~="function" and type(http)=="table" then r=http.request end; if type(r)=="function" then local ok2,res=pcall(r,{Url="${url}",Method="GET"}); if ok2 and type(res)=="table" then src=res.Body or res.body or res.Data or res.data end end end; if type(src)~="string" or src=="" then error("Nix6: could not download the payload") end; (loadstring or load)(src)()`;
+        return `local ok,src=pcall(function() return game:HttpGet("${url}") end); if not ok or type(src)~="string" or src=="" or src:match("^%s*<") then local r=request; if type(r)~="function" then r=http_request end; if type(r)~="function" and type(syn)=="table" then r=syn.request end; if type(r)~="function" and type(http)=="table" then r=http.request end; if type(r)=="function" then local ok2,res=pcall(r,{Url="${url}",Method="GET"}); if ok2 and type(res)=="table" then src=res.Body or res.body or res.Data or res.data end end end; if type(src)~="string" or src=="" then error("Frostox: could not download the payload") end; (loadstring or load)(src)()`;
     }
 
     return `(loadstring or load)(game:HttpGet("${url}"))()`;
@@ -528,7 +528,7 @@ const RESERVED_NAMES = new Set([
     'ipairs', 'pairs', 'next', 'rawget', 'rawset', 'rawequal', 'setmetatable',
     'getmetatable', 'unpack', 'table', 'string', 'math', 'os', 'io',
     'coroutine', 'bit32', 'utf8', 'debug', 'require', 'loadstring', 'load',
-    'spawn', 'wait', 'delay', 'tick', 'self', '_G', '_ENV', 'NIX6_STR',
+    'spawn', 'wait', 'delay', 'tick', 'self', '_G', '_ENV', 'FROSTOX_STR',
     // Luau type/builtin names: a rename must never reach inside a type
     // annotation, where these are the whole vocabulary.
     'number', 'string', 'boolean', 'any', 'unknown', 'never', 'nil', 'thread',
@@ -1253,7 +1253,7 @@ function renameIdentifiers(src) {
            correctly needs a full scope tree - so it is left alone. */
         if (decls.length !== 1) { skipped.push(name); continue; }
         const decl = decls[0];
-        if (LUA_KEYWORDS.has(name) || RESERVED_NAMES.has(name) || /^NIX6_/.test(name)) continue;
+        if (LUA_KEYWORDS.has(name) || RESERVED_NAMES.has(name) || /^FROSTOX_/.test(name)) continue;
         if (name.length < 2) continue;
 
         const occ = occurrences.get(name) || [];
@@ -1793,7 +1793,7 @@ function executableCompilerPath(binary) {
         return binary;
     } catch (err) {}
     try {
-        const copied = path.join(os.tmpdir(), 'nix6-luau-compile');
+        const copied = path.join(os.tmpdir(), 'frostox-luau-compile');
         if (!fs.existsSync(copied)) fs.copyFileSync(binary, copied);
         fs.chmodSync(copied, 0o755);
         return copied;
@@ -1812,7 +1812,7 @@ function compileLuauToBytecode(source) {
     const compiler = executableCompilerPath(binary);
     if (!compiler) return null;
 
-    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'nix6-luau-'));
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'frostox-luau-'));
     const file = path.join(dir, 'chunk.luau');
     try {
         const text = String(source || '');
@@ -1895,6 +1895,8 @@ class ObfuscatorEngine {
             sourceError: null,
             cffFunctions: 0,
             cffBlocks: 0,
+            cffDecoys: 0,
+            decoyBranches: 0,
             cffSkipped: 0,
             vmBytes: 0,
             vmRenamed: 0,
@@ -1977,7 +1979,32 @@ class ObfuscatorEngine {
             text = result.text;
             this.stats.cffFunctions = result.functions;
             this.stats.cffBlocks = result.blocks;
+            this.stats.cffDecoys = result.decoys || 0;
             this.stats.cffSkipped = result.skipped;
+        }
+
+        /* Opaque decoy branches. Every guard is always false, so the inserted
+           blocks are dead at run time, but a reader has to evaluate each
+           predicate before it can tell real code from noise. Luau targets
+           only; the pass parses its own output and returns the input
+           unchanged when that fails. */
+        if (this.options.cff && luauTarget) {
+            const hardened = controlFlowHarden(text);
+            if (hardened.available) {
+                text = hardened.text;
+                this.stats.decoyBranches = hardened.branches;
+            }
+        }
+
+        /* The deep path runs its number pass before CFF, so the dispatcher
+           states and the decoy guards would stay as plain integers. Encode
+           them too. */
+        if (sourceObfuscated && this.options.encodeNumbers &&
+            (this.stats.cffBlocks > 0 || this.stats.decoyBranches > 0)) {
+            const result = encodeNumbers(text);
+            text = result.text;
+            this.stats.numbersEncoded += result.encoded;
+            this.stats.numbersSkipped += result.skipped;
         }
 
         if (!sourceObfuscated) {
@@ -2094,7 +2121,7 @@ if ${vDebugWrapped} and (${vGetWrapped} or ${vLoadWrapped} or ${vLoad2Wrapped}) 
        chunks, each encrypted with its own RC4 stream and encoded with a
        per-build Base85 alphabet. The wrapper is rebuilt with fresh names and
        no stable comments or error markers, so a deobfuscator cannot key off
-       the old NIX6/base64/xor signatures. */
+       the old Frostox/base64/xor signatures. */
     buildProtectedVM() {
         const prepared = this.prepareSource();
         /* Kept for the offline verifier: it is exactly what the wrapper must
@@ -2570,7 +2597,7 @@ function sendAuthErrorPage(res, status, title, message, hints) {
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Nix6 // Sign-in Failed</title>
+    <title>Frostox // Sign-in Failed</title>
     <style>
         body { background: #0a0a0c; color: #f4f4f5; font-family: ui-monospace, Menlo, Consolas, monospace; display: flex; align-items: center; justify-content: center; min-height: 100vh; margin: 0; padding: 24px; }
         .box { border: 1px solid #2a2a30; background: #121216; padding: 28px 32px; border-radius: 12px; max-width: 720px; line-height: 1.6; }
@@ -2587,7 +2614,7 @@ function sendAuthErrorPage(res, status, title, message, hints) {
         <h1>${escapeHtml(title)}</h1>
         <p>${escapeHtml(message)}</p>
         ${hintsHtml ? `<ul>${hintsHtml}</ul>` : ''}
-        <a href="/">Back to Nix6</a>
+        <a href="/">Back to Frostox</a>
     </div>
 </body>
 </html>`);
@@ -2643,7 +2670,7 @@ function sessionKeys() {
     }
     if (CLIENT_SECRET) {
         return [crypto.createHash('sha256')
-            .update(`nix6-session:${CLIENT_SECRET}`)
+            .update(`frostox-session:${CLIENT_SECRET}`)
             .digest('hex')];
     }
     console.error('[security] SESSION_SECRET is not set; using an ephemeral key. Logins will not survive a restart.');
@@ -2680,7 +2707,7 @@ app.use((req, res, next) => {
 app.use(express.json({ limit: '10mb' }));
 
 app.use(session({
-    name: 'nix6_session',
+    name: 'frostox_session',
     keys: sessionKeys(),
     maxAge: 7 * 24 * 60 * 60 * 1000,
     httpOnly: true,
@@ -2743,7 +2770,7 @@ app.get(['/', '/index.html'], (req, res) => {
         return res.sendFile(indexPath);
     }
     res.setHeader('Content-Type', 'text/html');
-    return res.send('<h1>Nix6 Engine Active</h1>');
+    return res.send('<h1>Frostox Engine Active</h1>');
 });
 
 const publicPath = path.join(__dirname, 'public');
@@ -2828,7 +2855,7 @@ app.get('/auth/discord/callback', async (req, res) => {
             400,
             'Discord rejected the login',
             `${oauthError}${oauthErrorDescription ? ': ' + oauthErrorDescription : ''}`,
-            ['Start the login again from the Nix6 homepage.']
+            ['Start the login again from the Frostox homepage.']
         );
     }
 
@@ -2848,7 +2875,7 @@ app.get('/auth/discord/callback', async (req, res) => {
             400,
             'No code provided from Discord',
             'Discord did not return an authorization code.',
-            ['Start the login again from the Nix6 homepage.']
+            ['Start the login again from the Frostox homepage.']
         );
     }
 
@@ -2859,7 +2886,7 @@ app.get('/auth/discord/callback', async (req, res) => {
             400,
             'Discord login could not be verified',
             'The login response did not match the browser session that started it.',
-            ['Start the login again from the Nix6 homepage.', 'Make sure cookies are allowed for this site.']
+            ['Start the login again from the Frostox homepage.', 'Make sure cookies are allowed for this site.']
         );
     }
 
@@ -3000,7 +3027,7 @@ app.get('/auth/github/callback', async (req, res) => {
             400,
             'GitHub rejected the login',
             `${oauthError}${oauthErrorDescription ? ': ' + oauthErrorDescription : ''}`,
-            ['Start the login again from the Nix6 homepage.']
+            ['Start the login again from the Frostox homepage.']
         );
     }
 
@@ -3020,7 +3047,7 @@ app.get('/auth/github/callback', async (req, res) => {
             400,
             'No code provided from GitHub',
             'GitHub did not return an authorization code.',
-            ['Start the login again from the Nix6 homepage.']
+            ['Start the login again from the Frostox homepage.']
         );
     }
 
@@ -3031,7 +3058,7 @@ app.get('/auth/github/callback', async (req, res) => {
             400,
             'GitHub login could not be verified',
             'The login response did not match the browser session that started it.',
-            ['Start the login again from the Nix6 homepage.', 'Make sure cookies are allowed for this site.']
+            ['Start the login again from the Frostox homepage.', 'Make sure cookies are allowed for this site.']
         );
     }
 
@@ -3077,7 +3104,7 @@ app.get('/auth/github/callback', async (req, res) => {
             headers: {
                 Authorization: `${tokenData.token_type || 'Bearer'} ${tokenData.access_token}`,
                 Accept: 'application/vnd.github+json',
-                'User-Agent': 'Nix6-Obfuscator'
+                'User-Agent': 'Frostox-Obfuscator'
             },
         });
 
@@ -3150,7 +3177,7 @@ app.post('/api/admin/generate-key', requireOwner, async (req, res) => {
     const username = rawUsername.trim().slice(0, 40) || 'Client_User';
     const keys = await loadKeys();
     
-    const newApiKey = "nix6_key_" + crypto.randomBytes(16).toString('hex');
+    const newApiKey = "frostox_key_" + crypto.randomBytes(16).toString('hex');
     const keyData = { key: newApiKey, username: username, createdAt: new Date().toISOString() };
     
     keys.push(keyData);
@@ -3384,7 +3411,7 @@ function buildSupportPayload(report) {
     const page = String(source.page || '/').slice(0, 300) || '/';
 
     return {
-        username: 'Nix6 Support',
+        username: 'Frostox Support',
         allowed_mentions: { parse: [] },
         embeds: [{
             title: `${meta.emoji} ${meta.label}`,
@@ -3396,7 +3423,7 @@ function buildSupportPayload(report) {
                 { name: 'Page', value: page, inline: true },
                 { name: 'Sent', value: `<t:${Math.floor(now.getTime() / 1000)}:F>`, inline: false }
             ],
-            footer: { text: 'Nix6 Support' }
+            footer: { text: 'Frostox Support' }
         }]
     };
 }
@@ -3532,7 +3559,7 @@ app.get('/raw/:id', async (req, res) => {
             <html lang="en">
             <head>
                 <meta charset="UTF-8">
-                <title>Nix6 // Browser Access Blocked</title>
+                <title>Frostox // Browser Access Blocked</title>
                 <style>
                     body { background: #000; color: #fff; font-family: monospace; display: flex; align-items: center; justify-content: center; height: 100vh; margin: 0; }
                     .box { border: 1px dashed #333; padding: 20px 30px; border-radius: 8px; text-align: center; }

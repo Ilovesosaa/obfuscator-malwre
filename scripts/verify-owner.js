@@ -5,15 +5,15 @@
    and /api/me. A signed test session avoids needing Discord OAuth in tests. */
 
 process.env.NODE_ENV = 'production';
-process.env.SESSION_SECRET = 'nix6-owner-test-secret-0123456789abcdef';
-process.env.NIX6_DATA_DIR = require('os').tmpdir();
+process.env.SESSION_SECRET = 'frostox-owner-test-secret-0123456789abcdef';
+process.env.FROSTOX_DATA_DIR = require('os').tmpdir();
 
 const Keygrip = require('keygrip');
 const app = require('../server.js');
 
 const OWNER_IDS = ['1257596807857569793', '1561816720845443317'];
 const OUTSIDER_ID = '999999999999999999';
-const COOKIE_NAME = 'nix6_session';
+const COOKIE_NAME = 'frostox_session';
 const sessionKey = process.env.SESSION_SECRET;
 
 let checks = 0;

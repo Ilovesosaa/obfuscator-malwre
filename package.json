@@ -1,7 +1,7 @@
 {
-  "name": "nix6-engine",
+  "name": "frostox-engine",
   "version": "1.1.0",
-  "description": "Nix6 Luau obfuscator and script hosting platform",
+  "description": "Frostox Luau obfuscator and script hosting platform",
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
@@ -9,7 +9,7 @@
     "dev": "node --watch server.js"
   },
   "keywords": [
-    "nix6",
+    "frostox",
     "luau",
     "obfuscator",
     "lua-vm",
@@ -17,7 +17,7 @@
     "roblox",
     "script-hosting"
   ],
-  "author": "Nix6",
+  "author": "Frostox",
   "license": "ISC",
   "dependencies": {
     "@vercel/blob": "^2.8.2",

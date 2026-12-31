@@ -9,6 +9,9 @@
           "bin/luau-ast",
           "bin/luau-compile",
           "lib/control-flow.js",
+          "public/favicon.svg",
+          "public/favicon-32.png",
+          "public/apple-touch-icon.png",
           "vendor/FIU-LICENSE.txt",
           "vendor/Fiu.luau",
           "vendor/LUAU-LICENSE.txt"

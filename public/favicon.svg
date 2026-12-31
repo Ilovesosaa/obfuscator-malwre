@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="Frostox">
+  <defs>
+    <radialGradient id="bg" cx="0.5" cy="0.36" r="0.8">
+      <stop offset="0" stop-color="#1c1c22"/>
+      <stop offset="0.55" stop-color="#0e0e11"/>
+      <stop offset="1" stop-color="#070709"/>
+    </radialGradient>
+    <linearGradient id="markGrad" gradientUnits="userSpaceOnUse" x1="14" y1="10" x2="50" y2="54">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset="0.46" stop-color="#c3c3ce"/>
+      <stop offset="1" stop-color="#f7f7fa"/>
+    </linearGradient>
+    <linearGradient id="snowGrad" gradientUnits="userSpaceOnUse" x1="-14" y1="-12" x2="14" y2="12">
+      <stop offset="0" stop-color="#2b2b34"/>
+      <stop offset="1" stop-color="#0c0c10"/>
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="14" fill="url(#bg)"/>
+  <rect x="0.75" y="0.75" width="62.5" height="62.5" rx="13.25" fill="none" stroke="#ffffff" stroke-opacity="0.14" stroke-width="1.5"/>
+
+  <polygon points="32,10 51.4,20.75 51.4,43.25 32,54 12.6,43.25 12.6,20.75" fill="url(#markGrad)"/>
+  <polygon points="32,10 51.4,20.75 51.4,43.25 32,54 12.6,43.25 12.6,20.75" fill="none" stroke="#ffffff" stroke-width="0.7" opacity="0.7"/>
+
+  <g transform="translate(32 34) scale(0.15)" fill="none" stroke="url(#snowGrad)" stroke-width="16" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M 0 0 L 65.82 38.00 M 40.81 23.56 L 64.91 13.82 M 40.81 23.56 L 44.43 49.31 M 0 0 L 0.00 76.00 M 0.00 47.12 L 20.49 63.13 M 0.00 47.12 L -20.49 63.13 M 0 0 L -65.82 38.00 M -40.81 23.56 L -44.43 49.31 M -40.81 23.56 L -64.91 13.82 M 0 0 L -65.82 -38.00 M -40.81 -23.56 L -64.91 -13.82 M -40.81 -23.56 L -44.43 -49.31 M 0 0 L -0.00 -76.00 M -0.00 -47.12 L -20.49 -63.13 M -0.00 -47.12 L 20.49 -63.13 M 0 0 L 65.82 -38.00 M 40.81 -23.56 L 44.43 -49.31 M 40.81 -23.56 L 64.91 -13.82"/>
+  </g>
+</svg>

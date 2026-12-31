@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024" role="img" aria-label="Frostox icon">
+  <defs>
+    <radialGradient id="bg" cx="0.5" cy="0.36" r="0.78">
+      <stop offset="0" stop-color="#1c1c22"/>
+      <stop offset="0.55" stop-color="#0e0e11"/>
+      <stop offset="1" stop-color="#070709"/>
+    </radialGradient>
+    <linearGradient id="markGrad" gradientUnits="userSpaceOnUse" x1="230" y1="250" x2="800" y2="760">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset="0.46" stop-color="#c3c3ce"/>
+      <stop offset="1" stop-color="#f7f7fa"/>
+    </linearGradient>
+    <linearGradient id="snowGrad" gradientUnits="userSpaceOnUse" x1="390" y1="400" x2="640" y2="640">
+      <stop offset="0" stop-color="#2b2b34"/>
+      <stop offset="1" stop-color="#0c0c10"/>
+    </linearGradient>
+    <filter id="markGlow" x="-40%" y="-40%" width="180%" height="180%">
+      <feDropShadow dx="0" dy="0" stdDeviation="22" flood-color="#dfe6ff" flood-opacity="0.45"/>
+    </filter>
+  </defs>
+  <rect width="1024" height="1024" rx="220" fill="url(#bg)"/>
+  <rect x="14" y="14" width="996" height="996" rx="208" fill="none" stroke="#ffffff" stroke-opacity="0.12" stroke-width="4"/>
+
+  <!-- hexagon mark, centred -->
+  <g filter="url(#markGlow)">
+    <polygon points="512.0,232.0 752.8,366.4 752.8,657.6 512.0,792.0 271.2,657.6 271.2,366.4" fill="url(#markGrad)"/>
+  </g>
+  <polygon points="512.0,232.0 752.8,366.4 752.8,657.6 512.0,792.0 271.2,657.6 271.2,366.4" fill="none" stroke="#ffffff" stroke-width="3" opacity="0.7"/>
+  <g transform="translate(512 536)" fill="none" stroke="url(#snowGrad)" stroke-width="21" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M 0 0 L 116.05 67.00 M 71.95 41.54 L 114.60 24.31 M 71.95 41.54 L 78.35 87.09 M 0 0 L 0.00 134.00 M 0.00 83.08 L 36.25 111.40 M 0.00 83.08 L -36.25 111.40 M 0 0 L -116.05 67.00 M -71.95 41.54 L -78.35 87.09 M -71.95 41.54 L -114.60 24.31 M 0 0 L -116.05 -67.00 M -71.95 -41.54 L -114.60 -24.31 M -71.95 -41.54 L -78.35 -87.09 M 0 0 L -0.00 -134.00 M -0.00 -83.08 L -36.25 -111.40 M -0.00 -83.08 L 36.25 -111.40 M 0 0 L 116.05 -67.00 M 71.95 -41.54 L 78.35 -87.09 M 71.95 -41.54 L 114.60 -24.31"/>
+  </g>
+</svg>

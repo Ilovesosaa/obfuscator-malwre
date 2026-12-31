@@ -1,0 +1,67 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1500 560" width="1500" height="560" role="img" aria-label="Frostox logo">
+  <defs>
+    <linearGradient id="markGrad" gradientUnits="userSpaceOnUse" x1="95" y1="120" x2="380" y2="440">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset="0.46" stop-color="#c3c3ce"/>
+      <stop offset="1" stop-color="#f7f7fa"/>
+    </linearGradient>
+    <linearGradient id="wordGrad" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="502" y2="100">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset="0.52" stop-color="#e8e8ee"/>
+      <stop offset="1" stop-color="#a9a9b5"/>
+    </linearGradient>
+    <linearGradient id="snowGrad" gradientUnits="userSpaceOnUse" x1="160" y1="215" x2="310" y2="365">
+      <stop offset="0" stop-color="#2b2b34"/>
+      <stop offset="1" stop-color="#0c0c10"/>
+    </linearGradient>
+    <filter id="markGlow" x="-40%" y="-40%" width="180%" height="180%">
+      <feDropShadow dx="0" dy="0" stdDeviation="14" flood-color="#dfe6ff" flood-opacity="0.5"/>
+    </filter>
+    <filter id="wordGlow" x="-10%" y="-20%" width="120%" height="140%">
+      <feDropShadow dx="0" dy="0" stdDeviation="7" flood-color="#ffffff" flood-opacity="0.28"/>
+    </filter>
+  </defs>
+
+  <!-- hexagon mark -->
+  <g filter="url(#markGlow)">
+    <polygon points="235.0,118.0 372.6,194.8 372.6,361.2 235.0,438.0 97.4,361.2 97.4,194.8" fill="url(#markGrad)"/>
+  </g>
+  <polygon points="235.0,118.0 372.6,194.8 372.6,361.2 235.0,438.0 97.4,361.2 97.4,194.8" fill="none" stroke="#ffffff" stroke-width="2" opacity="0.7"/>
+
+  <!-- snowflake cut inside the mark -->
+  <g transform="translate(235 292)" fill="none" stroke="url(#snowGrad)" stroke-width="12" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M 0 0 L 65.82 38.00 M 40.81 23.56 L 64.91 13.82 M 40.81 23.56 L 44.43 49.31 M 0 0 L 0.00 76.00 M 0.00 47.12 L 20.49 63.13 M 0.00 47.12 L -20.49 63.13 M 0 0 L -65.82 38.00 M -40.81 23.56 L -44.43 49.31 M -40.81 23.56 L -64.91 13.82 M 0 0 L -65.82 -38.00 M -40.81 -23.56 L -64.91 -13.82 M -40.81 -23.56 L -44.43 -49.31 M 0 0 L -0.00 -76.00 M -0.00 -47.12 L -20.49 -63.13 M -0.00 -47.12 L 20.49 -63.13 M 0 0 L 65.82 -38.00 M 40.81 -23.56 L 44.43 -49.31 M 40.81 -23.56 L 64.91 -13.82"/>
+  </g>
+
+  <!-- FROSTOX wordmark -->
+  <g transform="translate(456 197) scale(1.6)" fill="url(#wordGrad)" filter="url(#wordGlow)">
+    <!-- F -->
+    <path d="M 0 0 H 56 V 20 H 20 V 40 H 46 V 60 H 20 V 100 H 0 Z"/>
+    <!-- R -->
+    <g transform="translate(74 0)">
+      <path d="M 0 0 H 20 V 100 H 0 Z"/>
+      <path d="M 20 0 H 36 C 48 0 56 8 56 20 V 38 C 56 50 48 58 36 58 H 20 V 38 H 34 C 38 38 40 35 40 32 V 26 C 40 23 38 20 34 20 H 20 Z"/>
+      <path d="M 22 58 H 42 L 58 100 H 36 Z"/>
+    </g>
+    <!-- O -->
+    <g transform="translate(150 0)">
+      <path fill-rule="evenodd" d="M 28 0 C 44 0 56 10 56 30 V 70 C 56 90 44 100 28 100 C 12 100 0 90 0 70 V 30 C 0 10 12 0 28 0 Z M 28 20 C 34 20 36 25 36 30 V 70 C 36 75 34 80 28 80 C 22 80 20 75 20 70 V 30 C 20 25 22 20 28 20 Z"/>
+    </g>
+    <!-- S -->
+    <g transform="translate(224 0)">
+      <path fill="none" stroke="url(#wordGrad)" stroke-width="20" stroke-linecap="round" stroke-linejoin="round" d="M 46 26 C 44 14 36 10 28 10 C 18 10 11 16 11 26 C 11 38 20 42 30 46 C 42 51 45 58 45 70 C 45 82 36 90 26 90 C 16 90 11 84 9 74"/>
+    </g>
+    <!-- T -->
+    <g transform="translate(298 0)">
+      <path d="M 0 0 H 56 V 20 H 38 V 100 H 18 V 20 H 0 Z"/>
+    </g>
+    <!-- O -->
+    <g transform="translate(372 0)">
+      <path fill-rule="evenodd" d="M 28 0 C 44 0 56 10 56 30 V 70 C 56 90 44 100 28 100 C 12 100 0 90 0 70 V 30 C 0 10 12 0 28 0 Z M 28 20 C 34 20 36 25 36 30 V 70 C 36 75 34 80 28 80 C 22 80 20 75 20 70 V 30 C 20 25 22 20 28 20 Z"/>
+    </g>
+    <!-- X -->
+    <g transform="translate(446 0)">
+      <path d="M 0 0 H 24 L 56 100 H 32 Z M 56 0 H 32 L 0 100 H 24 Z"/>
+    </g>
+  </g>
+</svg>

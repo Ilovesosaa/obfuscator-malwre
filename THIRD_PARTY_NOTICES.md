@@ -2,7 +2,7 @@
 
 ## lua-obfuscator
 
-Nix6's deep source pass uses the source-to-source AST transforms from
+Frostox's deep source pass uses the source-to-source AST transforms from
 [`lua-obfuscator`](https://github.com/Uav3537/lua-obfuscator), version 3.0.9.
 
 MIT License

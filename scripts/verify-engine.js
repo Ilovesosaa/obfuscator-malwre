@@ -464,7 +464,7 @@ const runtimeSamples = [
       runtime, and must be quoted safely no matter what the host header held. */
 {
     const api = require('../server.js').__engine;
-    const URL = 'https://nix6.example/raw/abc123';
+    const URL = 'https://frostox.example/raw/abc123';
     const loaders = {};
     for (const target of Object.keys(api.RUN_TARGETS)) {
         const loader = api.buildLoader(target, URL);
@@ -492,13 +492,13 @@ const runtimeSamples = [
     check('mobile loader does not probe debug', !loaders.mobile.includes('debug'));
 
     const oldMobile = { id: 'abc123', target: 'mobile', loader: 'old-loader' };
-    const refreshedMobile = api.withCurrentLoader(oldMobile, 'https://nix6.example');
+    const refreshedMobile = api.withCurrentLoader(oldMobile, 'https://frostox.example');
     check('vault refreshes existing mobile loaders',
         refreshedMobile.loader !== oldMobile.loader
         && refreshedMobile.loader.includes('game:HttpGet')
         && refreshedMobile.loader.includes('request'));
     const oldExecutor = { id: 'abc123', target: 'auto', loader: 'old-loader' };
-    const refreshedExecutor = api.withCurrentLoader(oldExecutor, 'https://nix6.example');
+    const refreshedExecutor = api.withCurrentLoader(oldExecutor, 'https://frostox.example');
     check('vault refreshes existing executor loaders',
         refreshedExecutor.loader !== oldExecutor.loader
         && refreshedExecutor.loader.includes('(loadstring or load)')
@@ -516,7 +516,7 @@ const runtimeSamples = [
 
     /* A quote in the URL would end the Lua string and turn the loader into a
        syntax error; it must be escaped before it is embedded. */
-    const hostile = api.buildLoader('auto', 'https://nix6.example/raw/a"b\\c\nd');
+    const hostile = api.buildLoader('auto', 'https://frostox.example/raw/a"b\\c\nd');
     check('quotes in the URL are escaped', !hostile.includes('a"b') && hostile.includes('%22'));
     check('newlines in the URL are stripped', !hostile.includes('\nd'));
 
@@ -653,7 +653,7 @@ function findLuau() {
 }
 
 function runLuau(binary, code) {
-    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'nix6-'));
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'frostox-'));
     const file = path.join(dir, 'chunk.luau');
     fs.writeFileSync(file, code);
     try {
@@ -933,6 +933,39 @@ if (!luau) {
         const oneScopeOut = runLuau(luau, oneScope.artifact);
         check('CFF preserves a one-statement local scope',
             oneScopeOut.ok && oneScope.engine.stats.cffBlocks >= 1, oneScopeOut.stderr);
+
+        /* Decoy layers: duplicate dispatcher states and opaque branches.
+           Both are unreachable at run time, so the output must stay exact. */
+        const decoySource = [
+            'local total = 0',
+            'local function bump(n: number)',
+            '    local step = 1',
+            '    if n % 2 == 0 then',
+            '        step = 2',
+            '    else',
+            '        step = 3',
+            '    end',
+            '    return n + step',
+            'end',
+            'for i = 1, 6 do',
+            '    total = total + bump(i)',
+            'end',
+            'print("DECOY_CANARY", total)'
+        ].join('\n');
+        const decoyOriginal = runLuau(luau, decoySource);
+        const decoyBuild = build(decoySource, bare);
+        check('hardening inserts opaque decoy branches',
+            decoyBuild.engine.stats.decoyBranches >= 1,
+            String(decoyBuild.engine.stats.decoyBranches));
+        check('CFF adds duplicate decoy states', decoyBuild.engine.stats.cffDecoys >= 1);
+        check('decoy branches are skipped when CFF is off',
+            build(decoySource, { ...bare, cff: false }).engine.stats.decoyBranches === 0);
+        const decoyOut = runLuau(luau, decoyBuild.artifact);
+        check('hardened artifact runs', decoyOut.ok, decoyOut.stderr);
+        check('hardened output is identical',
+            decoyOut.ok && decoyOut.stdout === decoyOriginal.stdout,
+            'original=' + JSON.stringify(decoyOriginal.stdout)
+            + ' hardened=' + JSON.stringify(decoyOut.stdout) + ' ' + decoyOut.stderr);
     }
 
     /* 10. Runtime compatibility: a normal executor may wrap getfenv and
@@ -1025,7 +1058,7 @@ print("ok=" .. tostring(ok) .. " load_calls=" .. tostring(loadCalls) .. " leaked
     {
         const api = require('../server.js').__engine;
         const payload = 'print("MOBILE_LOADER_OK")';
-        const loader = api.buildLoader('mobile', 'https://nix6.example/raw/test');
+        const loader = api.buildLoader('mobile', 'https://frostox.example/raw/test');
         const primary = `local game = { HttpGet = function(self, url) return ${JSON.stringify(payload)} end }
 ${loader}`;
         const primaryOut = runLuau(luau, primary);
@@ -1053,7 +1086,7 @@ ${loader}`;
 
         /* An executor that keeps only load (no loadstring) must still run the
            default loader. */
-        const autoLoader = api.buildLoader('auto', 'https://nix6.example/raw/test');
+        const autoLoader = api.buildLoader('auto', 'https://frostox.example/raw/test');
         const onlyLoad = `local game = { HttpGet = function(self, url) return ${JSON.stringify(payload)} end }\nloadstring = nil\n${autoLoader}`;
         const onlyLoadOut = runLuau(luau, onlyLoad);
         check('executor loader runs when only load exists',
@@ -1061,7 +1094,7 @@ ${loader}`;
             onlyLoadOut.stderr + ' ' + onlyLoadOut.stdout);
     }
 
-    /* 12. Deep source mode: lua-obfuscator's AST passes run before the Nix6
+    /* 12. Deep source mode: lua-obfuscator's AST passes run before the Frostox
            encryption wrapper, and the source path (not a bytecode VM) is used
            for executor/mobile builds. */
     {
