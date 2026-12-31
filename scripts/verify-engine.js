@@ -299,7 +299,7 @@ for (const size of [0, 1, 2, 3, 191, 192, 193, 5000]) {
 
 /* 4. Each option must work on its own. */
 const toggleSource = 'local function demo(a)\n    for i = 1, 2 do\n        a = a .. "x 🎃"\n    end\n    return a\nend\nreturn demo("y")';
-const OPTION_NAMES = ['minify', 'rename', 'encodeNumbers', 'encryptStrings', 'antiTamper', 'cff'];
+const OPTION_NAMES = ['minify', 'rename', 'junk', 'encodeNumbers', 'encryptStrings', 'antiTamper', 'cff'];
 for (const option of OPTION_NAMES) {
     const options = { minify: false, rename: false, encodeNumbers: false, encryptStrings: false, antiTamper: false };
     options[option] = true;
@@ -326,6 +326,32 @@ for (let mask = 0; mask < (1 << OPTION_NAMES.length); mask++) {
     check('hex integer constant is rewritten', !/\b0xFF\b/.test(text), text);
     check('float literal survives', text.includes('1.5'), text);
     check('exponent literal survives', text.includes('1e5'), text);
+}
+
+/* 6b. Junk pass: decoy locals and dead branches are added; strings, comments
+       and the user's code are left alone, and switching it off adds nothing. */
+{
+    const source = '-- keep this comment\nlocal secret = "keep -- this"\nlocal n = 41 + 1\nreturn secret, n';
+    const base = { target: 'lua54', minify: false, rename: false, encodeNumbers: false, encryptStrings: false, antiTamper: false, cff: false };
+    const off = build(source, { ...base, junk: false });
+    const offText = off.decoded.toString('utf8');
+    check('junk off leaves the source unchanged', offText === source, offText);
+    check('junk off reports zero junk', off.engine.stats.junkStatements === 0 && off.engine.stats.junkLocals === 0);
+
+    const on = build(source, { ...base, junk: true });
+    const onText = on.decoded.toString('utf8');
+    check('junk injects decoy locals', on.engine.stats.junkLocals >= 6, String(on.engine.stats.junkLocals));
+    check('junk injects unreachable branches', on.engine.stats.junkStatements >= 6, String(on.engine.stats.junkStatements));
+    check('junk keeps the user comment', onText.includes('-- keep this comment'), onText);
+    check('junk keeps the user string intact', onText.includes('"keep -- this"'), onText);
+    check('junk keeps the user code intact', onText.includes('local secret = "keep -- this"\nlocal n = 41 + 1\nreturn secret, n'), onText);
+    const junkLine = onText.split('\n').find((line) => line.startsWith('local _'));
+    check('junk locals use fresh underscore names', Boolean(junkLine) && !source.includes(junkLine.split(' ')[1]), junkLine);
+
+    const shebang = build('#!/usr/bin/env lua\nreturn 1', { ...base, junk: true });
+    check('junk stays below a shebang line', shebang.decoded.toString('utf8').startsWith('#!/usr/bin/env lua\nlocal _'), shebang.decoded.toString('utf8').slice(0, 80));
+    const directive = build('--!strict\nreturn 1', { ...base, junk: true });
+    check('junk stays below a --! directive', directive.decoded.toString('utf8').startsWith('--!strict\nlocal _'), directive.decoded.toString('utf8').slice(0, 80));
 }
 
 /* 7. End-to-end: the artifact must behave exactly like the original script. */

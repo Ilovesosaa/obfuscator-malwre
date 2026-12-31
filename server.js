@@ -241,6 +241,7 @@ function normalizeObfuscationOptions(raw) {
         encodeNumbers: input.encodeNumbers !== false,
         encryptStrings: input.encryptStrings !== false,
         antiTamper: input.antiTamper !== false,
+        junk: input.junk !== false,
         cff: input.cff !== false,
         virtualize: input.virtualize === true,
         deep: input.deep === true,
@@ -884,6 +885,76 @@ function encodeNumbers(src) {
     });
 
     return { text: segmentsToText(out), encoded, skipped };
+}
+
+/* --- junk / dead code --------------------------------------------------- */
+
+/* Dead code that a reader must evaluate before discarding: every guard below
+   is always false, and every decoy local gets a fresh name that cannot collide
+   with an identifier in the script. The block goes in once, after any shebang
+   or --! directive, so it is valid in every Lua dialect, cannot split a
+   statement and cannot change behaviour. Strings and comments are never
+   touched. */
+function injectJunk(src) {
+    const text = String(src == null ? '' : src);
+    if (!text.trim()) return { text, statements: 0, locals: 0 };
+
+    const used = new Set();
+    const fresh = () => {
+        for (;;) {
+            const name = '_' + crypto.randomBytes(4).toString('hex');
+            if (LUA_KEYWORDS.has(name) || text.includes(name) || used.has(name)) continue;
+            used.add(name);
+            return name;
+        }
+    };
+
+    const groups = crypto.randomInt(6, 11);
+    const lines = [];
+    let statements = 0;
+    let locals = 0;
+
+    for (let g = 0; g < groups; g++) {
+        const name = fresh();
+        locals++;
+        const kind = crypto.randomInt(0, 3);
+        const a = crypto.randomInt(2, 0x400);
+        const b = crypto.randomInt(2, 0x400);
+        const m = crypto.randomInt(3, 0x251);
+        if (kind === 0) {
+            const r = crypto.randomInt(1, 9);
+            lines.push('local ' + name + ' = (' + a + ' * ' + b + ') % ' + m);
+            lines.push('if ' + name + ' == ' + name + ' + ' + r + ' then');
+            lines.push('    ' + name + ' = (' + name + ' + ' + crypto.randomInt(1, 0x100) + ') % ' + m);
+            lines.push('end');
+            statements++;
+        } else if (kind === 1) {
+            lines.push('local ' + name + ' = {' + a + ', ' + b + ', ' + m + '}');
+            lines.push('if #' + name + ' > ' + (0x900 + crypto.randomInt(0, 99)) + ' then');
+            lines.push('    return');
+            lines.push('end');
+            statements++;
+        } else {
+            const counter = fresh();
+            locals++;
+            lines.push('local ' + name + ', ' + counter + ' = os.clock(), 0');
+            lines.push('while ' + counter + ' < -1 do');
+            lines.push('    ' + counter + ' = ' + counter + ' + 1');
+            lines.push('end');
+            statements++;
+        }
+    }
+
+    let insertAt = 0;
+    const firstLineEnd = text.indexOf('\n');
+    if (firstLineEnd !== -1 && /^(?:#!|--!)/.test(text.slice(0, firstLineEnd))) {
+        insertAt = firstLineEnd + 1;
+    }
+    return {
+        text: text.slice(0, insertAt) + lines.join('\n') + '\n' + text.slice(insertAt),
+        statements,
+        locals
+    };
 }
 
 /* --- rename ------------------------------------------------------------- */
@@ -1897,6 +1968,8 @@ class ObfuscatorEngine {
             cffBlocks: 0,
             cffDecoys: 0,
             decoyBranches: 0,
+            junkStatements: 0,
+            junkLocals: 0,
             cffSkipped: 0,
             vmBytes: 0,
             vmRenamed: 0,
@@ -1972,6 +2045,15 @@ class ObfuscatorEngine {
             }
         }
 
+        /* Junk locals and dead branches go in after the source pass and
+           before CFF, so every later pass treats them as ordinary code. */
+        if (this.options.junk) {
+            const junked = injectJunk(text);
+            text = junked.text;
+            this.stats.junkStatements = junked.statements;
+            this.stats.junkLocals = junked.locals;
+        }
+
         /* CFF runs after the source pass so its dispatcher and decoy states
            are part of the protected source. */
         if (this.options.cff) {
@@ -2033,6 +2115,7 @@ class ObfuscatorEngine {
         const applied = [];
         if (this.options.minify) applied.push('minify');
         if (this.options.rename) applied.push('rename');
+        if (this.options.junk) applied.push('junk');
         if (this.options.encodeNumbers) applied.push('encodeNumbers');
         if (this.options.encryptStrings) applied.push('encryptStrings');
         if (this.options.antiTamper) applied.push('antiTamper');
@@ -3599,6 +3682,7 @@ module.exports.__engine = {
     scanLua,
     minifySource,
     encodeNumbers,
+    injectJunk,
     encodeStrings,
     renameIdentifiers,
     renameAllLocals,
