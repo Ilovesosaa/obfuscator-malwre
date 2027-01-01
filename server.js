@@ -242,6 +242,7 @@ function normalizeObfuscationOptions(raw) {
         encryptStrings: input.encryptStrings !== false,
         antiTamper: input.antiTamper !== false,
         junk: input.junk !== false,
+        exprVM: input.exprVM !== false,
         cff: input.cff !== false,
         virtualize: input.virtualize === true,
         deep: input.deep === true,
@@ -955,6 +956,472 @@ function injectJunk(src) {
         statements,
         locals
     };
+}
+
+/* --- expression VM ------------------------------------------------------- */
+
+/* Conditions of if/elseif/while and the bounds of numeric for loops are turned
+   into small stack-machine programs. Each run gets fresh random opcodes and
+   fresh random operator keys, so two builds never share an instruction set.
+   The parser is deliberately small: any expression that uses a construct it
+   does not understand is left exactly as written. */
+const EXPR_BLOCK_KEYWORDS = new Set(['break', 'do', 'else', 'elseif', 'end', 'for',
+    'function', 'if', 'in', 'local', 'repeat', 'return', 'then', 'until', 'while']);
+
+const EXPR_OPERATOR_KINDS = new Set(['PLUS', 'MINUS', 'STAR', 'SLASH', 'PERCENT',
+    'CARET', 'CONCAT', 'EQ', 'NE', 'LT', 'GT', 'LE', 'GE', 'HASH', 'DOT', 'COLON',
+    'LPAREN', 'RPAREN', 'LBRACK', 'RBRACK', 'LBRACE', 'RBRACE', 'COMMA']);
+
+const EXPR_SAFE_KINDS = new Set(['NAME', 'NUM', 'STRING', 'TRUE', 'FALSE', 'NIL',
+    'AND', 'OR', 'NOT', ...EXPR_OPERATOR_KINDS]);
+
+const EXPR_BINOP_PREC = {
+    EQ: [3, false], NE: [3, false], LT: [3, false], GT: [3, false],
+    LE: [3, false], GE: [3, false],
+    CONCAT: [4, true],
+    PLUS: [5, false], MINUS: [5, false],
+    STAR: [6, false], SLASH: [6, false], PERCENT: [6, false],
+    CARET: [8, true]
+};
+const EXPR_UNARY_PREC = 7;
+
+/* Splits source into expression tokens. Strings, long strings, backtick
+   strings and comments are consumed as whole units, so a keyword or bracket
+   inside a literal can never affect the parse. */
+function tokenizeExprSource(src) {
+    const tokens = [];
+    const n = src.length;
+    let i = 0;
+    const pairKinds = { '..': 'CONCAT', '==': 'EQ', '~=': 'NE', '<=': 'LE', '>=': 'GE' };
+    const singleKinds = {
+        '+': 'PLUS', '-': 'MINUS', '*': 'STAR', '/': 'SLASH', '%': 'PERCENT',
+        '^': 'CARET', '#': 'HASH', '(': 'LPAREN', ')': 'RPAREN', '[': 'LBRACK',
+        ']': 'RBRACK', '{': 'LBRACE', '}': 'RBRACE', ',': 'COMMA', '.': 'DOT',
+        ':': 'COLON', '=': 'ASSIGN', '<': 'LT', '>': 'GT'
+    };
+    const wordKinds = { 'and': 'AND', 'or': 'OR', 'not': 'NOT', 'true': 'TRUE', 'false': 'FALSE', 'nil': 'NIL' };
+    while (i < n) {
+        const c = src[i];
+        if (/\s/.test(c)) { i++; continue; }
+        if (c === '-' && src[i + 1] === '-') {
+            const long = readLongBracket(src, i + 2);
+            if (long) { i = long.end; continue; }
+            while (i < n && src[i] !== '\n') i++;
+            continue;
+        }
+        if (c === '"' || c === "'") {
+            const s = scanQuotedString(src, i);
+            tokens.push({ kind: 'STRING', text: src.slice(i, s.end), start: i, end: s.end });
+            i = s.end;
+            continue;
+        }
+        if (c === '`') {
+            const s = scanInterpolatedString(src, i);
+            tokens.push({ kind: s.interpolated ? 'BAD' : 'STRING', text: src.slice(i, s.end), start: i, end: s.end });
+            i = s.end;
+            continue;
+        }
+        if (c === '[') {
+            const long = readLongBracket(src, i);
+            if (long) {
+                tokens.push({ kind: 'STRING', text: src.slice(i, long.end), start: i, end: long.end });
+                i = long.end;
+                continue;
+            }
+        }
+        if (/[0-9]/.test(c) || (c === '.' && /[0-9]/.test(src[i + 1] || ''))) {
+            const m = /^(?:0[xX][0-9a-fA-F_]+(?:\.[0-9a-fA-F_]*)?(?:[pP][+-]?[0-9]+)?i?|0[bB][01_]+i?|[0-9][0-9_]*(?:\.[0-9_]*(?!\.))?(?:[eE][+-]?[0-9]+)?i?|\.[0-9][0-9_]*(?:[eE][+-]?[0-9]+)?)/.exec(src.slice(i));
+            if (m) {
+                tokens.push({ kind: 'NUM', text: m[0], start: i, end: i + m[0].length });
+                i += m[0].length;
+                continue;
+            }
+        }
+        if (/[A-Za-z_]/.test(c)) {
+            let j = i + 1;
+            while (j < n && /[A-Za-z0-9_]/.test(src[j])) j++;
+            const word = src.slice(i, j);
+            let kind;
+            if (wordKinds[word]) kind = wordKinds[word];
+            else if (EXPR_BLOCK_KEYWORDS.has(word)) kind = word.toUpperCase();
+            else kind = 'NAME';
+            tokens.push({ kind, text: word, start: i, end: j });
+            i = j;
+            continue;
+        }
+        const multi = /^(?:\.\.\.|\.\.=|==|~=|<=|>=|\/\/=|<<|>>|::|\+=|-=|\*=|\/=|%=|\^=|&=|\|=|\/\/|~)/.exec(src.slice(i, i + 3));
+        if (multi) {
+            const op = multi[0];
+            tokens.push({ kind: pairKinds[op] || 'BAD', text: op, start: i, end: i + op.length });
+            i += op.length;
+            continue;
+        }
+        if (singleKinds[c]) {
+            tokens.push({ kind: singleKinds[c], text: c, start: i, end: i + 1 });
+            i++;
+            continue;
+        }
+        tokens.push({ kind: 'BAD', text: c, start: i, end: i + 1 });
+        i++;
+    }
+    return tokens;
+}
+
+/* Index of the closer that matches the opener at `openIndex`, or -1. Only
+   tracks the bracket pair asked for; other brackets inside are balanced in
+   valid Lua and the expressions are rejected on anything malformed. */
+function exprFindClose(tokens, openIndex, openKind, closeKind, lastIndex) {
+    let depth = 0;
+    for (let i = openIndex; i <= lastIndex; i++) {
+        if (tokens[i].kind === openKind) depth++;
+        else if (tokens[i].kind === closeKind) {
+            depth--;
+            if (depth === 0) return i;
+        }
+    }
+    return -1;
+}
+
+/* Splits [from, to] at top-level tokens whose kind is in `splitKinds`. */
+function exprSplitTop(tokens, from, to, splitKinds) {
+    const segments = [];
+    let depth = 0;
+    let segStart = from;
+    for (let i = from; i <= to; i++) {
+        const k = tokens[i].kind;
+        if (k === 'LPAREN' || k === 'LBRACK' || k === 'LBRACE') depth++;
+        else if (k === 'RPAREN' || k === 'RBRACK' || k === 'RBRACE') depth--;
+        if (depth === 0 && splitKinds.has(k)) {
+            segments.push([segStart, i - 1]);
+            segStart = i + 1;
+        }
+    }
+    segments.push([segStart, to]);
+    return segments;
+}
+
+/* Precedence-climbing parser over one leaf range. Node shapes:
+     { kind: 'atom', text }        raw source slice, kept byte for byte
+     { kind: 'sub', tree }         parenthesised and/or tree
+     { kind: 'un', op, operand }
+     { kind: 'bin', op, left, right } */
+function exprParsePrimary(p) {
+    const t = p.toks[p.pos];
+    if (!t || p.pos > p.last) throw new Error('unexpected end of expression');
+    if (t.kind === 'MINUS' || t.kind === 'NOT' || t.kind === 'HASH') {
+        p.pos++;
+        return { kind: 'un', op: t.kind, operand: exprParseBin(p, EXPR_UNARY_PREC) };
+    }
+    if (t.kind === 'LPAREN') {
+        const close = exprFindClose(p.toks, p.pos, 'LPAREN', 'RPAREN', p.last);
+        if (close === -1) throw new Error('unclosed paren');
+        const raw = p.src.slice(t.start, p.toks[close].end);
+        const innerFrom = p.pos + 1;
+        const innerTo = close - 1;
+        p.pos = close + 1;
+        if (innerTo < innerFrom) return { kind: 'atom', text: raw };
+        try {
+            return { kind: 'sub', tree: exprCompileAndOr(p.src, p.toks, innerFrom, innerTo, p.ctx) };
+        } catch (err) {
+            return { kind: 'atom', text: raw };
+        }
+    }
+    if (t.kind === 'LBRACE') {
+        const close = exprFindClose(p.toks, p.pos, 'LBRACE', 'RBRACE', p.last);
+        if (close === -1) throw new Error('unclosed table');
+        const text = p.src.slice(t.start, p.toks[close].end);
+        p.pos = close + 1;
+        return { kind: 'atom', text };
+    }
+    if (t.kind === 'STRING' || t.kind === 'NUM' || t.kind === 'TRUE' || t.kind === 'FALSE' || t.kind === 'NIL') {
+        p.pos++;
+        return { kind: 'atom', text: t.text };
+    }
+    if (t.kind === 'NAME') {
+        const first = t;
+        p.pos++;
+        for (;;) {
+            const nt = p.pos <= p.last ? p.toks[p.pos] : null;
+            if (!nt) break;
+            if (nt.kind === 'DOT' || nt.kind === 'COLON') {
+                const nameTok = p.toks[p.pos + 1];
+                if (!nameTok || p.pos + 1 > p.last || nameTok.kind !== 'NAME') throw new Error('bad suffix');
+                p.pos += 2;
+            } else if (nt.kind === 'LPAREN') {
+                const close = exprFindClose(p.toks, p.pos, 'LPAREN', 'RPAREN', p.last);
+                if (close === -1) throw new Error('bad call');
+                p.pos = close + 1;
+            } else if (nt.kind === 'LBRACK') {
+                const close = exprFindClose(p.toks, p.pos, 'LBRACK', 'RBRACK', p.last);
+                if (close === -1) throw new Error('bad index');
+                p.pos = close + 1;
+            } else break;
+        }
+        return { kind: 'atom', text: p.src.slice(first.start, p.toks[p.pos - 1].end) };
+    }
+    throw new Error('unsupported token ' + t.kind);
+}
+
+function exprParseBin(p, minPrec) {
+    let left = exprParsePrimary(p);
+    for (;;) {
+        const t = p.pos <= p.last ? p.toks[p.pos] : null;
+        if (!t) break;
+        const info = EXPR_BINOP_PREC[t.kind];
+        if (!info) break;
+        const prec = info[0];
+        const rightAssoc = info[1];
+        if (prec < minPrec) break;
+        p.pos++;
+        const right = exprParseBin(p, rightAssoc ? prec : prec + 1);
+        left = { kind: 'bin', op: t.kind, left, right };
+    }
+    return left;
+}
+
+/* Compiles a token range into a tree that keeps `and`/`or` short-circuiting in
+   Lua and wraps every other leaf as a VM call. */
+function exprCompileAndOr(src, tokens, from, to, ctx) {
+    const orSegs = exprSplitTop(tokens, from, to, new Set(['OR']));
+    const orNodes = orSegs.map(([orFrom, orTo]) => {
+        if (orFrom > orTo) throw new Error('empty expression');
+        const andSegs = exprSplitTop(tokens, orFrom, orTo, new Set(['AND']));
+        const andNodes = andSegs.map(([andFrom, andTo]) => {
+            if (andFrom > andTo) throw new Error('empty expression');
+            const p = { src, toks: tokens, pos: andFrom, last: andTo, ctx };
+            const tree = exprParseBin(p, 0);
+            if (p.pos <= andTo) throw new Error('leftover tokens');
+            return { kind: 'leaf', tree };
+        });
+        let node = andNodes[0];
+        for (let k = 1; k < andNodes.length; k++) node = { kind: 'and', left: node, right: andNodes[k] };
+        return node;
+    });
+    let node = orNodes[0];
+    for (let k = 1; k < orNodes.length; k++) node = { kind: 'or', left: node, right: orNodes[k] };
+    return node;
+}
+
+function exprPushInstr(text, ctx) {
+    ctx.instructions++;
+    /* The operand sits in its own one-slot table so a nil value never creates
+       a hole in the instruction table. */
+    return '{' + ctx.opcodes.PUSH + ',{(' + text + ')}}';
+}
+
+function exprEmitInstr(node, ctx, parts) {
+    if (node.kind === 'atom') {
+        parts.push(exprPushInstr(node.text, ctx));
+    } else if (node.kind === 'sub') {
+        parts.push(exprPushInstr('(' + exprRenderAndOr(node.tree, ctx) + ')', ctx));
+    } else if (node.kind === 'un') {
+        exprEmitInstr(node.operand, ctx, parts);
+        ctx.instructions++;
+        parts.push('{' + ctx.opcodes.UNOP + ',"' + ctx.opnames[node.op] + '"}');
+    } else if (node.kind === 'bin') {
+        exprEmitInstr(node.left, ctx, parts);
+        exprEmitInstr(node.right, ctx, parts);
+        ctx.instructions++;
+        parts.push('{' + ctx.opcodes.BINOP + ',"' + ctx.opnames[node.op] + '"}');
+    } else {
+        throw new Error('bad expression node');
+    }
+}
+
+function exprRenderAndOr(node, ctx) {
+    if (node.kind === 'leaf') {
+        const parts = [];
+        exprEmitInstr(node.tree, ctx, parts);
+        return ctx.fn + '({' + parts.join(',') + '})';
+    }
+    if (node.kind === 'and' || node.kind === 'or') {
+        return '(' + exprRenderAndOr(node.left, ctx) + ' ' + node.kind + ' ' + exprRenderAndOr(node.right, ctx) + ')';
+    }
+    throw new Error('bad and/or node');
+}
+
+function randomExprOpKey() {
+    const alphabet = 'abcdefghijklmnopqrstuvwxyz0123456789';
+    let key = '_';
+    for (let i = 0; i < 5; i++) key += alphabet[crypto.randomInt(0, alphabet.length)];
+    return key;
+}
+
+/* Runtime half of the pass: a stack machine with random opcodes and random
+   operator names. PUSH operand is read from the one-slot table, so nil, false
+   and multiple returns behave the same as in a plain Lua expression. */
+function buildExprVmStub(ctx, names) {
+    const binDefs = [
+        ['PLUS', 'a+b'], ['MINUS', 'a-b'], ['STAR', 'a*b'], ['SLASH', 'a/b'],
+        ['PERCENT', 'a%b'], ['CARET', 'a^b'], ['CONCAT', 'a..b'],
+        ['EQ', 'a==b'], ['NE', 'a~=b'], ['LT', 'a<b'], ['GT', 'a>b'],
+        ['LE', 'a<=b'], ['GE', 'a>=b']
+    ];
+    const unDefs = [['MINUS', '-a'], ['NOT', 'not a'], ['HASH', '#a']];
+    const opsTable = binDefs.map(([op, body]) =>
+        '["' + ctx.opnames[op] + '"]=function(a,b) return ' + body + ' end').join(',');
+    const unTable = unDefs.map(([op, body]) =>
+        '["' + ctx.opnames[op] + '"]=function(a) return ' + body + ' end').join(',');
+    const [ops, uops, fn, instr, stack, sp, i, cur, op, b, a] = names;
+    return [
+        'local ' + ops + '={' + opsTable + '}',
+        'local ' + uops + '={' + unTable + '}',
+        'local function ' + fn + '(' + instr + ')',
+        ' local ' + stack + '={}',
+        ' local ' + sp + '=0',
+        ' for ' + i + '=1,#' + instr + ' do',
+        '  local ' + cur + '=' + instr + '[' + i + ']',
+        '  local ' + op + '=' + cur + '[1]',
+        '  if ' + op + '==' + ctx.opcodes.PUSH + ' then',
+        '   ' + sp + '=' + sp + '+1',
+        '   ' + stack + '[' + sp + ']=' + cur + '[2][1]',
+        '  elseif ' + op + '==' + ctx.opcodes.BINOP + ' then',
+        '   local ' + b + '=' + stack + '[' + sp + ']',
+        '   ' + sp + '=' + sp + '-1',
+        '   local ' + a + '=' + stack + '[' + sp + ']',
+        '   ' + stack + '[' + sp + ']=' + ops + '[' + cur + '[2]](' + a + ',' + b + ')',
+        '  elseif ' + op + '==' + ctx.opcodes.UNOP + ' then',
+        '   ' + stack + '[' + sp + ']=' + uops + '[' + cur + '[2]](' + stack + '[' + sp + '])',
+        '  end',
+        ' end',
+        ' return ' + stack + '[' + sp + ']',
+        'end',
+        ''
+    ].join('\n');
+}
+
+function insertHelperAfterDirectives(src, helper) {
+    const segs = scanLua(src);
+    let insertAt = 0;
+    while (insertAt < segs.length) {
+        const seg = segs[insertAt];
+        if (isDirectiveComment(seg)) { insertAt++; continue; }
+        if (seg.type === 'code' && seg.text.trim() === '') { insertAt++; continue; }
+        break;
+    }
+    const prev = insertAt > 0 ? segs[insertAt - 1] : null;
+    const before = segs.slice(0, insertAt).map((s) => s.text).join('');
+    const after = segs.slice(insertAt).map((s) => s.text).join('');
+    const lead = prev && prev.type === 'comment' ? '\n' : '';
+    return before + lead + helper + '\n' + after;
+}
+
+/* Finds if/elseif/while conditions and numeric for bounds in the token stream,
+   compiles each one, and swaps it for the VM call. Non-virtualized source
+   stays byte for byte identical. */
+function virtualizeExpressions(src) {
+    const text = String(src == null ? '' : src);
+    const empty = { text, expressions: 0, instructions: 0 };
+    if (!text.trim()) return empty;
+
+    const order = Array.from({ length: 255 }, (_, k) => k + 1);
+    for (let i = order.length - 1; i > 0; i--) {
+        const j = crypto.randomInt(0, i + 1);
+        const tmp = order[i];
+        order[i] = order[j];
+        order[j] = tmp;
+    }
+    const opnames = {};
+    const usedKeys = new Set();
+    const opList = ['PLUS', 'MINUS', 'STAR', 'SLASH', 'PERCENT', 'CARET', 'CONCAT',
+        'EQ', 'NE', 'LT', 'GT', 'LE', 'GE', 'NOT', 'HASH'];
+    for (const op of opList) {
+        let key;
+        do { key = randomExprOpKey(); } while (usedKeys.has(key));
+        usedKeys.add(key);
+        opnames[op] = key;
+    }
+    const usedNames = new Set();
+    const fresh = () => randomLuaName(text, usedNames);
+    const ctx = {
+        opcodes: { PUSH: order[0], BINOP: order[1], UNOP: order[2] },
+        opnames,
+        fn: fresh(),
+        instructions: 0
+    };
+
+    const tokens = tokenizeExprSource(text);
+    const replacements = [];
+    let expressions = 0;
+
+    const tryCompile = (from, to) => {
+        const snapshot = ctx.instructions;
+        try {
+            const tree = exprCompileAndOr(text, tokens, from, to, ctx);
+            return exprRenderAndOr(tree, ctx);
+        } catch (err) {
+            ctx.instructions = snapshot;
+            return null;
+        }
+    };
+
+    for (let i = 0; i < tokens.length; i++) {
+        const t = tokens[i];
+        let terminator = null;
+        let start = i + 1;
+        if (t.kind === 'IF' || t.kind === 'ELSEIF') {
+            terminator = 'THEN';
+        } else if (t.kind === 'WHILE') {
+            terminator = 'DO';
+        } else if (t.kind === 'FOR') {
+            if (!(tokens[i + 1] && tokens[i + 1].kind === 'NAME' &&
+                  tokens[i + 2] && tokens[i + 2].kind === 'ASSIGN')) continue;
+            terminator = 'DO';
+            start = i + 3;
+        } else {
+            continue;
+        }
+
+        let depth = 0;
+        let end = -1;
+        let safe = true;
+        for (let j = start; j < tokens.length; j++) {
+            const k = tokens[j].kind;
+            if (depth === 0 && k === terminator) { end = j; break; }
+            if (!EXPR_SAFE_KINDS.has(k)) { safe = false; break; }
+            if (k === 'LPAREN' || k === 'LBRACK' || k === 'LBRACE') depth++;
+            else if (k === 'RPAREN' || k === 'RBRACK' || k === 'RBRACE') {
+                depth--;
+                if (depth < 0) { safe = false; break; }
+            }
+        }
+        if (!safe || end === -1 || end <= start) continue;
+
+        if (t.kind === 'FOR') {
+            const parts = exprSplitTop(tokens, start, end - 1, new Set(['COMMA']));
+            if (parts.length < 1 || parts.length > 3) continue;
+            const rendered = [];
+            let ok = true;
+            for (const [a, b] of parts) {
+                if (a > b) { ok = false; break; }
+                const out = tryCompile(a, b);
+                if (out === null) { ok = false; break; }
+                rendered.push(out);
+            }
+            if (!ok) continue;
+            replacements.push({ start: tokens[start].start, end: tokens[end - 1].end, text: rendered.join(', ') });
+            expressions++;
+        } else {
+            const out = tryCompile(start, end - 1);
+            if (out === null) continue;
+            replacements.push({ start: tokens[start].start, end: tokens[end - 1].end, text: out });
+            expressions++;
+        }
+    }
+
+    if (expressions === 0) return empty;
+
+    let outText = text;
+    for (let r = replacements.length - 1; r >= 0; r--) {
+        const rep = replacements[r];
+        outText = outText.slice(0, rep.start) + rep.text + outText.slice(rep.end);
+    }
+
+    const names = [fresh(), fresh(), ctx.fn];
+    for (let k = 0; k < 8; k++) names.push(fresh());
+    const stub = buildExprVmStub(ctx, names);
+    outText = insertHelperAfterDirectives(outText, stub);
+    return { text: outText, expressions, instructions: ctx.instructions };
 }
 
 /* --- rename ------------------------------------------------------------- */
@@ -1970,6 +2437,8 @@ class ObfuscatorEngine {
             decoyBranches: 0,
             junkStatements: 0,
             junkLocals: 0,
+            exprVmExprs: 0,
+            exprVmInstrs: 0,
             cffSkipped: 0,
             vmBytes: 0,
             vmRenamed: 0,
@@ -2108,6 +2577,15 @@ class ObfuscatorEngine {
             }
         }
 
+        /* Expression virtualization runs last, after literals have already
+           been rewritten, so the generated VM calls carry encoded operands. */
+        if (this.options.exprVM) {
+            const result = virtualizeExpressions(text);
+            text = result.text;
+            this.stats.exprVmExprs = result.expressions;
+            this.stats.exprVmInstrs = result.instructions;
+        }
+
         return text;
     }
 
@@ -2116,6 +2594,7 @@ class ObfuscatorEngine {
         if (this.options.minify) applied.push('minify');
         if (this.options.rename) applied.push('rename');
         if (this.options.junk) applied.push('junk');
+        if (this.options.exprVM) applied.push('exprVM');
         if (this.options.encodeNumbers) applied.push('encodeNumbers');
         if (this.options.encryptStrings) applied.push('encryptStrings');
         if (this.options.antiTamper) applied.push('antiTamper');
@@ -3683,6 +4162,7 @@ module.exports.__engine = {
     minifySource,
     encodeNumbers,
     injectJunk,
+    virtualizeExpressions,
     encodeStrings,
     renameIdentifiers,
     renameAllLocals,

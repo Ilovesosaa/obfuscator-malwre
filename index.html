@@ -5808,9 +5808,10 @@
                         <label class="option-toggle"><input type="checkbox" checked id="optAntiTamper"> Anti-Tamper Shield</label>
                         <label class="option-toggle"><input type="checkbox" checked id="optDeep"> Deep source obfuscation</label>
                         <label class="option-toggle"><input type="checkbox" checked id="optCff"> Control Flow Flattening</label>
+                        <label class="option-toggle"><input type="checkbox" checked id="optExprVm"> Expression VM Virtualization</label>
                         <label class="option-toggle"><input type="checkbox" id="optVirtualize"> Bytecode VM (experimental)</label>
                     </div>
-                    <p class="options-note">Deep source obfuscation runs AST-based renaming, constant-table packing, string encryption, number encryption and an IIFE wrapper before the payload is encrypted. Junk / Dead-Code Injection adds decoy locals and unreachable branches behind guards that are always false. Control Flow Flattening then turns eligible function bodies into randomized state machines, adds duplicate decoy states, and injects opaque decoy branches behind guards that are always false. The legacy Bytecode VM is off by default because phone executors differ in their Luau bytecode support; executor and mobile builds always use the source path. Anti-Tamper checks the payload checksum before it is loaded. Lua 5.1/5.4 targets keep the source wrapper.</p>
+                    <p class="options-note">Deep source obfuscation runs AST-based renaming, constant-table packing, string encryption, number encryption and an IIFE wrapper before the payload is encrypted. Junk / Dead-Code Injection adds decoy locals and unreachable branches behind guards that are always false. Control Flow Flattening then turns eligible function bodies into randomized state machines, adds duplicate decoy states, and injects opaque decoy branches behind guards that are always false. Expression VM Virtualization turns if/elseif/while conditions and numeric for-loop bounds into small stack-machine programs with fresh random opcodes and operator keys on every build. The legacy Bytecode VM is off by default because phone executors differ in their Luau bytecode support; executor and mobile builds always use the source path. Anti-Tamper checks the payload checksum before it is loaded. Lua 5.1/5.4 targets keep the source wrapper.</p>
 
                     <div class="input-group">
                         <label>LUAU / LUA SOURCE CODE</label>
@@ -6698,6 +6699,7 @@
                 minify: checked('optMinify'),
                 rename: checked('optRename'),
                 junk: checked('optJunk'),
+                exprVM: checked('optExprVm'),
                 encodeNumbers: checked('optNumbers'),
                 encryptStrings: checked('optEncrypt'),
                 antiTamper: checked('optAntiTamper'),
@@ -6730,6 +6732,9 @@
                 if (count('cffDecoys')) cff += ' / ' + count('cffDecoys') + ' duplicate decoy states';
                 if (count('decoyBranches')) cff += ' / ' + count('decoyBranches') + ' opaque decoy branches';
                 parts.push(cff);
+            }
+            if (on.includes('exprVM')) {
+                parts.push(count('exprVmExprs') + ' expressions virtualized / ' + count('exprVmInstrs') + ' VM ops');
             }
             if (on.includes('virtualize')) {
                 let vm = 'Luau bytecode VM (' + (count('bytecodeBytes') / 1024).toFixed(1) + ' KB bytecode)';

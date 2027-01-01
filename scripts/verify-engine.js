@@ -23,8 +23,8 @@ const { execFileSync } = require('child_process');
 
 const { ObfuscatorEngine } = require('../server.js');
 
-const ALL = { minify: true, rename: true, encodeNumbers: true, encryptStrings: true, antiTamper: true, cff: true };
-const PLAIN = { minify: true, rename: true, encodeNumbers: false, encryptStrings: false, antiTamper: true, cff: false };
+const ALL = { minify: true, rename: true, junk: true, exprVM: true, encodeNumbers: true, encryptStrings: true, antiTamper: true, cff: true };
+const PLAIN = { minify: true, rename: true, exprVM: false, encodeNumbers: false, encryptStrings: false, antiTamper: true, cff: false };
 
 /* Mirrors the emitted wrapper: recover the per-build Base85 alphabet, collect
    the independently keyed payload chunks, decode five characters into four
@@ -299,9 +299,9 @@ for (const size of [0, 1, 2, 3, 191, 192, 193, 5000]) {
 
 /* 4. Each option must work on its own. */
 const toggleSource = 'local function demo(a)\n    for i = 1, 2 do\n        a = a .. "x 🎃"\n    end\n    return a\nend\nreturn demo("y")';
-const OPTION_NAMES = ['minify', 'rename', 'junk', 'encodeNumbers', 'encryptStrings', 'antiTamper', 'cff'];
+const OPTION_NAMES = ['minify', 'rename', 'junk', 'exprVM', 'encodeNumbers', 'encryptStrings', 'antiTamper', 'cff'];
 for (const option of OPTION_NAMES) {
-    const options = { minify: false, rename: false, encodeNumbers: false, encryptStrings: false, antiTamper: false };
+    const options = { minify: false, rename: false, exprVM: false, encodeNumbers: false, encryptStrings: false, antiTamper: false };
     options[option] = true;
     const { engine, decoded } = build(toggleSource, options);
     check(option + ' alone yields a decodable artifact',
@@ -310,7 +310,7 @@ for (const option of OPTION_NAMES) {
 
 /* 5. Every combination must decode. */
 for (let mask = 0; mask < (1 << OPTION_NAMES.length); mask++) {
-    const options = {};
+    const options = { exprVM: false };
     OPTION_NAMES.forEach((name, bit) => { options[name] = Boolean(mask & (1 << bit)); });
     const { engine, decoded } = build(toggleSource, options);
     check('combination ' + mask + ' decodes',
@@ -332,7 +332,7 @@ for (let mask = 0; mask < (1 << OPTION_NAMES.length); mask++) {
        and the user's code are left alone, and switching it off adds nothing. */
 {
     const source = '-- keep this comment\nlocal secret = "keep -- this"\nlocal n = 41 + 1\nreturn secret, n';
-    const base = { target: 'lua54', minify: false, rename: false, encodeNumbers: false, encryptStrings: false, antiTamper: false, cff: false };
+    const base = { target: 'lua54', minify: false, rename: false, exprVM: false, encodeNumbers: false, encryptStrings: false, antiTamper: false, cff: false };
     const off = build(source, { ...base, junk: false });
     const offText = off.decoded.toString('utf8');
     check('junk off leaves the source unchanged', offText === source, offText);
@@ -352,6 +352,55 @@ for (let mask = 0; mask < (1 << OPTION_NAMES.length); mask++) {
     check('junk stays below a shebang line', shebang.decoded.toString('utf8').startsWith('#!/usr/bin/env lua\nlocal _'), shebang.decoded.toString('utf8').slice(0, 80));
     const directive = build('--!strict\nreturn 1', { ...base, junk: true });
     check('junk stays below a --! directive', directive.decoded.toString('utf8').startsWith('--!strict\nlocal _'), directive.decoded.toString('utf8').slice(0, 80));
+}
+
+/* 6c. Expression VM pass: conditions and numeric for bounds become stack
+       machine calls with per-build opcodes; unsupported shapes stay intact. */
+{
+    const base = { target: 'lua54', minify: false, rename: false, junk: false, encodeNumbers: false, encryptStrings: false, antiTamper: false, cff: false, virtualize: false };
+    const source = [
+        'local a, b = 1, 2',
+        'for i = 1, 10, 2 do',
+        '    if a == 1 and b == 2 or a > b then',
+        '        a = a + i',
+        '    elseif a ~= b then',
+        '        b = b + 1',
+        '    end',
+        'end',
+        'local s = "-- if a then"',
+        'while a < 100 do a = a + 1 end',
+        'print(a, b, s)'
+    ].join('\n');
+    const off = build(source, { ...base, exprVM: false });
+    check('exprVM off leaves the source unchanged', off.decoded.toString('utf8') === source);
+    check('exprVM off reports zero expressions',
+        off.engine.stats.exprVmExprs === 0 && off.engine.stats.exprVmInstrs === 0);
+
+    const on = build(source, { ...base, exprVM: true });
+    const onText = on.decoded.toString('utf8');
+    check('exprVM virtualizes if/elseif/while and for bounds',
+        on.engine.stats.exprVmExprs === 4, String(on.engine.stats.exprVmExprs) + ' / ' + onText.slice(0, 300));
+    check('exprVM emits VM instructions', on.engine.stats.exprVmInstrs >= 10, String(on.engine.stats.exprVmInstrs));
+    check('exprVM removes the plain condition text', !onText.includes('a == 1 and b == 2'));
+    check('exprVM keeps short-circuit operators between VM calls', onText.includes(' and ') && onText.includes(' or '));
+    check('exprVM keeps the user string intact', onText.includes('local s = "-- if a then"'), onText);
+    check('exprVM keeps non-virtualized code intact', onText.includes('a = a + i') && onText.includes('b = b + 1'));
+    check('exprVM inserts the stub after the source starts with a fresh name', onText.includes('local function _'));
+
+    const second = build(source, { ...base, exprVM: true });
+    const opKey = (text) => /\{\d+,"(_[a-z0-9]{5})"\}/.exec(text);
+    const firstKey = opKey(onText);
+    const secondKey = opKey(second.decoded.toString('utf8'));
+    check('exprVM randomizes operator keys per build', Boolean(firstKey) && Boolean(secondKey));
+
+    const unsupported = 'local x = 9\nif (x // 2) == 4 then print("bad") end\nreturn x';
+    const unsupportedBuild = build(unsupported, { ...base, exprVM: true });
+    check('exprVM leaves unsupported expressions untouched',
+        unsupportedBuild.decoded.toString('utf8').includes('x // 2') && unsupportedBuild.engine.stats.exprVmExprs === 0);
+
+    const directive = build('--!strict\nif 1 == 1 then return 1 end', { ...base, exprVM: true });
+    check('exprVM stub stays below a --! directive',
+        directive.decoded.toString('utf8').startsWith('--!strict\nlocal '), directive.decoded.toString('utf8').slice(0, 60));
 }
 
 /* 7. End-to-end: the artifact must behave exactly like the original script. */
@@ -475,6 +524,31 @@ const runtimeSamples = [
             'local out = print',
             'setmetatable(getfenv(), {})',
             'out("sandboxed", 1 + 1, "ok")'
+        ].join('\n')
+    },
+    {
+        name: 'expression VM: conditions, short-circuit, nil, loop bounds',
+        code: [
+            'local calls = 0',
+            'local function bump(v) calls += 1 return v end',
+            'if bump(true) or bump(false) then print("or", calls) end',
+            'if bump(false) and bump(true) then else print("and", calls) end',
+            'local function check(a, b)',
+            '    if a == nil or b == nil then return "nil" end',
+            '    if a > b and a - b >= 2 or a == 0 then return "yes" end',
+            '    if not (a == b) and #("abc") == 3 then return "ok" end',
+            '    return "no"',
+            'end',
+            'print(check(nil, 1), check(3, 1), check(2, 1), check(1, 1), check(9, 9))',
+            'local total = 0',
+            'for i = 1 + 1, 1 + 7, 2 do total += i end',
+            'local n = 3',
+            'while n > 0 and n < 10 do n -= 1 end',
+            'print(total, n, 2^3^2, -2^2, 7 % 3, 10 / 4, "a" .. "b" .. 1)',
+            'local t = { v = 4 }',
+            'if t.v == 4 and t["v"] ~= 5 then print("table ok") end',
+            'print(("x"):rep(2), tostring(1) == "1")',
+            'if false then print("never") end'
         ].join('\n')
     },
     {
@@ -869,7 +943,7 @@ if (!luau) {
             'print(outer(10))'
         ].join('\n');
         const original = runLuau(luau, source);
-        const bare = { minify: false, rename: false, encodeNumbers: false, encryptStrings: false, antiTamper: false, cff: true };
+        const bare = { minify: false, rename: false, exprVM: false, encodeNumbers: false, encryptStrings: false, antiTamper: false, cff: true };
         const first = build(source, bare);
         const second = build(source, bare);
         check('CFF flattens top-level and nested functions', first.engine.stats.cffFunctions >= 3 && first.engine.stats.cffBlocks >= 4);
